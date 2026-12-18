@@ -1,0 +1,751 @@
+{
+  "brand": {
+    "name": "KrishiAI",
+    "tagline": "AI Crop Doctor & Digital Haat for Bangladesh"
+  },
+  "nav": {
+    "home": "Home",
+    "cropDoctor": "AI Crop Doctor",
+    "marketplace": "Digital Haat",
+    "medicines": "Medicine Guide",
+    "myListings": "My Listings",
+    "myCrops": "My Crops",
+    "admin": "Admin Panel",
+    "login": "Sign in",
+    "logout": "Sign out",
+    "account": "Account",
+    "mobileNav": "Mobile navigation",
+    "tabs": {
+      "home": "Home",
+      "doctor": "Doctor",
+      "marketplace": "Haat",
+      "medicines": "Medicine",
+      "account": "Account"
+    },
+    "language": "বাংলা",
+    "profile": "My profile",
+    "messages": "Messages"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "skipToContent": "Skip to content",
+    "search": "Search",
+    "all": "All",
+    "apply": "Apply filters",
+    "reset": "Reset",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{total}}",
+    "noResults": "Nothing found yet",
+    "required": "Required",
+    "optional": "optional",
+    "viewAll": "View all",
+    "back": "Go back",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No",
+    "somethingWrong": "Something went wrong. Please try again.",
+    "saved": "Saved successfully",
+    "created": "Created successfully",
+    "deleted": "Deleted successfully",
+    "updated": "Updated successfully",
+    "of": "of",
+    "km": "km",
+    "perUnit": "per {{unit}}",
+    "currency": "৳"
+  },
+  "home": {
+    "heroBadge": "100% free for farmers",
+    "heroTitle": "Solve Crop Problems with AI. Buy & Sell Rural Products Directly.",
+    "heroSubtitle": "Ask the AI crop doctor in Bangla or English, get safe medicine guidance, and connect with buyers across Bangladesh — no commission, no middlemen.",
+    "heroCta": "Ask the crop doctor",
+    "heroSecondary": "Browse the haat",
+    "trustFree": "No fees, no commission",
+    "trustBangla": "Full Bangla support",
+    "trustVoice": "Voice & photo input",
+    "trustContact": "Direct phone & listing chat",
+    "categoriesTitle": "What are you buying or selling?",
+    "categoriesSubtitle": "From ducks and shrimp to jute craft and saplings — every rural product has a place here.",
+    "featuredTitle": "Fresh from the haat",
+    "featuredSubtitle": "Featured listings published by farmers and artisans.",
+    "medicinesTitle": "Trusted medicine guidance",
+    "medicinesSubtitle": "Registered brands with dosage and application instructions.",
+    "howTitle": "How KrishiAI works",
+    "how1Title": "Describe or photograph",
+    "how1Text": "Type your question, use the microphone, or upload a photo of the affected crop.",
+    "how2Title": "Get a safe answer",
+    "how2Text": "The AI identifies the likely problem and recommends only registered medicines, or organic remedies.",
+    "how3Title": "Buy or sell directly",
+    "how3Text": "Call or chat with the seller directly through the listing. KrishiAI never takes a commission.",
+    "faqTitle": "Frequently asked questions",
+    "ctaTitle": "Start with your crop",
+    "ctaText": "Free, bilingual, and built for low-bandwidth rural connections.",
+    "weather": {
+      "loading": "Checking weather…",
+      "conditions": {
+        "clear": "Clear sky",
+        "partly": "Partly cloudy",
+        "cloudy": "Overcast",
+        "fog": "Fog",
+        "drizzle": "Drizzle",
+        "rain": "Rain",
+        "snow": "Snow",
+        "storm": "Thunderstorm"
+      },
+      "rain": "Rain",
+      "yourArea": "Your area",
+      "now": "Now",
+      "humidity": "Humidity",
+      "wind": "Wind",
+      "feelsLike": "Feels like",
+      "high": "High",
+      "low": "Low",
+      "title": "Weather",
+      "unavailable": "Weather is unavailable right now. Please try again later."
+    }
+  },
+  "chat": {
+    "title": "AI Crop Doctor",
+    "subtitle": "Describe the problem or upload a photo. Answers are in simple Bangla or English.",
+    "placeholder": "Describe your crop problem…",
+    "send": "Send",
+    "attach": "Add photo",
+    "removePhoto": "Remove photo",
+    "voice": "Speak",
+    "listening": "Listening…",
+    "speak": "Listen",
+    "stopSpeaking": "Stop",
+    "newChat": "New chat",
+    "thinking": "The crop doctor is thinking…",
+    "welcomeTitle": "How can I help your crop today?",
+    "welcomeText": "Ask about pests, diseases, nutrition or the right medicine. I can also check today's weather and search recent agricultural updates. You can send a photo of a leaf, stem or fruit too.",
+    "suggestion1": "Why are my rice leaves turning brown?",
+    "suggestion2": "What is today's weather in my area?",
+    "suggestion3": "How much urea for one bigha of maize?",
+    "history": "Recent chats",
+    "emptyHistory": "No chats yet",
+    "guestNotice": "You are chatting as a guest. Sign in to keep your history.",
+    "recommended": "Recommended medicines",
+    "organicFallback": "No registered medicine matched. The answer focuses on organic and cultural remedies.",
+    "photoOnly": "Photo attached",
+    "errorUnavailable": "The crop doctor is busy right now. Please try again in a moment.",
+    "imageHint": "Photo of the affected plant (max 5 MB)",
+    "signInToSave": "Sign in to save this chat",
+    "disclaimer": "Always consult your local SAAO before using any chemical pesticide.",
+    "medicineDosage": "Dosage",
+    "medicineApplication": "How to apply",
+    "speakFailed": "Could not read this answer aloud on this device. Try another browser or install a Bangla voice.",
+    "suggestion4": "Recent agriculture updates in Bangladesh"
+  },
+  "marketplace": {
+    "title": "Digital Haat",
+    "subtitle": "Buy and sell directly with farmers and artisans across Bangladesh.",
+    "filters": "Filters",
+    "category": "Category",
+    "location": "Location",
+    "division": "Division",
+    "district": "Zila",
+    "upazila": "Upazila",
+    "union": "Union",
+    "village": "Village",
+    "villagePlaceholder": "Type a village name",
+    "searchPlaceholder": "Search ducks, shrimp, jute rope…",
+    "featuredOnly": "Featured only",
+    "price": "Price",
+    "negotiable": "Negotiable",
+    "sold": "Sold",
+    "available": "Available",
+    "views": "{{count}} views",
+    "sellerSince": "Member since {{date}}",
+    "contact": "Contact seller",
+    "call": "Call",
+    "share": "Share",
+    "copied": "Link copied",
+    "description": "Description",
+    "related": "More from this area",
+    "noImage": "No photo",
+    "noPaymentNotice": "KrishiAI never takes a commission or handles payments. Meet in person and inspect the goods before paying.",
+    "quantity": "Available: {{count}} {{unit}}",
+    "sellerVerified": "Verified seller",
+    "locationLabel": "Location",
+    "published": "Published {{date}}",
+    "emptyTitle": "No listings match these filters",
+    "emptyText": "Try a wider area or another category.",
+    "sort": "Newest first",
+    "results": "{{count}} listings",
+    "chatWithSeller": "Chat with seller",
+    "signInToChat": "Sign in to chat"
+  },
+  "listingForm": {
+    "createTitle": "Publish a listing",
+    "createSubtitle": "Reach buyers directly. Publishing is always free.",
+    "editTitle": "Edit listing",
+    "editSubtitle": "Update the details, photos or availability.",
+    "titleBn": "Title (Bangla)",
+    "titleEn": "Title (English)",
+    "category": "Category",
+    "descriptionBn": "Description (Bangla)",
+    "descriptionEn": "Description (English)",
+    "price": "Expected price (৳)",
+    "unit": "Unit",
+    "quantity": "Available quantity",
+    "negotiable": "Price is negotiable",
+    "images": "Photos",
+    "imagesHint": "Up to 6 photos. They are compressed automatically for slow connections.",
+    "existingImages": "Current photos",
+    "remove": "Remove",
+    "contactPhone": "Contact phone",
+    "contactPhoneHint": "Only your verified phone number can be used as the contact number.",
+    "locationTitle": "Full location",
+    "locationHint": "Buyers filter by Division → Zila → Upazila → Union → Village.",
+    "village": "Village",
+    "publish": "Publish listing",
+    "publishing": "Publishing…",
+    "save": "Save changes",
+    "markSold": "Mark as sold",
+    "markAvailable": "Mark as available",
+    "deleteListing": "Delete listing",
+    "deleteConfirm": "Delete this listing permanently?",
+    "statusLabel": "Status",
+    "loginRequired": "Please sign in to publish a listing.",
+    "phoneRequiredTitle": "Verify your phone number to sell",
+    "phoneRequiredText": "Add and verify a mobile number in your profile before publishing or editing a listing.",
+    "phoneRequiredCta": "Verify phone number",
+    "maxImages": "You can upload up to 6 photos.",
+    "tooLarge": "Each photo must be smaller than 5 MB.",
+    "successUpdate": "Listing updated",
+    "loadError": "This listing could not be loaded."
+  },
+  "myListings": {
+    "title": "My listings",
+    "subtitle": "Manage everything you have published in the haat.",
+    "empty": "You have not published any listing yet.",
+    "emptyCta": "Publish your first listing",
+    "status": "Status",
+    "views": "{{count}} views",
+    "deleteConfirm": "Delete this listing permanently?",
+    "new": "New listing"
+  },
+  "myCrops": {
+    "title": "My crops",
+    "subtitle": "Crops linked to your KrishiAI profile.",
+    "empty": "No crops are recorded yet.",
+    "emptyHint": "Crop tracking will appear here once added from the mobile assistant.",
+    "crop": "Crop",
+    "variety": "Variety",
+    "area": "Land area (acres)",
+    "plantingDate": "Planting date",
+    "status": "Status",
+    "active": "Growing",
+    "harvested": "Harvested"
+  },
+  "medicines": {
+    "title": "Medicine & remedy guide",
+    "subtitle": "Registered brands and organic remedies recommended by the crop doctor.",
+    "searchPlaceholder": "Search brand, disease or company…",
+    "organicOnly": "Organic only",
+    "featuredOnly": "Featured",
+    "dosage": "Dosage",
+    "application": "Application",
+    "targets": "Target crops",
+    "diseases": "Diseases / pests",
+    "company": "Company",
+    "generic": "Generic",
+    "organic": "Organic",
+    "noResults": "No medicine matches your search."
+  },
+  "auth": {
+    "loginTitle": "Welcome to KrishiAI",
+    "loginSubtitle": "Sign in to publish listings and keep your crop doctor history.",
+    "google": "Continue with Google",
+    "facebook": "Continue with Facebook",
+    "or": "or",
+    "signIn": "Sign in",
+    "registerTab": "Register",
+    "name": "Full name",
+    "namePlaceholder": "Your full name",
+    "phone": "Phone number",
+    "phonePlaceholder": "01XXXXXXXXX",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "passwordHint": "At least 8 characters, including letters and numbers.",
+    "phoneHint": "We will text a 6-digit verification code to this number.",
+    "loginAction": "Sign in",
+    "createAccount": "Create account",
+    "loggedIn": "Signed in successfully.",
+    "otpTitle": "Verify your phone number",
+    "otpSubtitle": "Enter the 6-digit code sent to {{phone}}.",
+    "otpLabel": "Verification code",
+    "otpPlaceholder": "6-digit code",
+    "verify": "Verify and continue",
+    "resendCode": "Resend code",
+    "resendIn": "Resend in {{seconds}}s",
+    "otpSent": "Verification code sent.",
+    "otpCooldown": "A code was already sent. You can resend it after the timer.",
+    "changePhone": "Use a different number",
+    "devCode": "Development code: {{code}}",
+    "devCodeHint": "Shown only in local development, never in production.",
+    "phoneVerified": "This phone number is already verified. Please sign in with your password.",
+    "loggedOut": "You have been signed out.",
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "notAuthorized": "You do not have permission to view this page.",
+    "adminOnly": "Admin access only.",
+    "callbackTitle": "Signing you in…",
+    "callbackError": "Sign-in failed. Please try again.",
+    "forgotPassword": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter the phone number you registered with and we will send a verification code.",
+    "sendResetCode": "Send code",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Enter the 6-digit code sent to {{phone}} and choose a new password.",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "At least 8 characters",
+    "resetAction": "Reset password",
+    "resetSuccess": "Password reset. Sign in with your new password.",
+    "backToLogin": "Back to sign in",
+    "agreePrefix": "I agree to the",
+    "agreeTerms": "Terms & Conditions",
+    "agreeJoin": "and",
+    "agreePrivacy": "Privacy Policy",
+    "agreeSuffix": ".",
+    "agreeRequired": "Please agree to the Terms & Conditions and Privacy Policy to create an account."
+  },
+  "admin": {
+    "title": "Admin panel",
+    "backToSite": "Back to site",
+    "nav": {
+      "dashboard": "Dashboard",
+      "medicines": "Medicines",
+      "listings": "Marketplace",
+      "categories": "Categories",
+      "users": "Users",
+      "aiCaches": "AI cache",
+      "settings": "SEO & branding"
+    },
+    "dashboardTitle": "Platform overview",
+    "dashboardSubtitle": "Live numbers across users, listings and the AI assistant.",
+    "statUsers": "Users",
+    "statVerifiedSellers": "Verified sellers",
+    "statListings": "Listings",
+    "statActiveListings": "Active listings",
+    "statMedicines": "Medicines",
+    "statChatSessions": "Chat sessions",
+    "statAiMessages": "AI answers",
+    "statOrganicFallback": "Organic fallbacks",
+    "statCacheEntries": "Cache entries",
+    "statCacheHits": "Cache hits saved",
+    "medicinesTitle": "Medicines & remedies",
+    "medicinesSubtitle": "Create, edit and import the medicine database used by the AI.",
+    "newMedicine": "New medicine",
+    "editMedicine": "Edit medicine",
+    "importCsv": "Import CSV",
+    "csvHint": "Required columns: brand_name, generic_name, company_name, category, target_crops, target_diseases, dosage_bn, dosage_en.",
+    "imported": "{{count}} medicines imported",
+    "importErrors": "{{count}} rows had problems",
+    "featured": "Featured",
+    "featuredOnly": "Featured only",
+    "notFeatured": "Not featured",
+    "brand": "Brand",
+    "listing": "Listing",
+    "seller": "Seller",
+    "listingsTitle": "Marketplace moderation",
+    "listingsSubtitle": "Pin listings to the homepage, filter featured items or remove them.",
+    "usersTitle": "Users & verified sellers",
+    "usersSubtitle": "Toggle the verified seller badge for trusted accounts.",
+    "verify": "Verify",
+    "unverify": "Remove badge",
+    "verified": "Verified",
+    "roleUser": "User",
+    "roleAdmin": "Admin",
+    "aiCachesTitle": "AI response cache",
+    "aiCachesSubtitle": "Monitor hits and clear cached answers to force a fresh diagnosis.",
+    "cacheNote": "Every cache hit avoids a fresh AI call. Review cached questions or clear an entry to force a new diagnosis.",
+    "viewAnswer": "View cached answer",
+    "question": "Question",
+    "hits": "Hits",
+    "language": "Language",
+    "clearCache": "Clear entry",
+    "downloadTemplate": "Download CSV template",
+    "importResult": "CSV import finished",
+    "settingsTitle": "Branding, SEO & AEO",
+    "settingsSubtitle": "Everything the AI answer engines and search crawlers read.",
+    "saveSettings": "Save settings",
+    "cleanupStorage": "Clean up orphaned files",
+    "cleanupConfirm": "Delete listing and chat images that are no longer referenced? This cannot be undone.",
+    "cleanupDone": "{{count}} files removed ({{kb}} KB freed)",
+    "chooseImage": "Choose image",
+    "groupBranding": "Branding",
+    "groupSeo": "SEO",
+    "groupAeo": "AEO & llms.txt",
+    "groupSocial": "Social",
+    "groupGeneral": "General",
+    "logo": "Logo",
+    "logoDark": "Dark logo",
+    "favicon": "Favicon",
+    "ogImage": "Social share image",
+    "uploadHint": "PNG, JPG, WebP or SVG",
+    "jsonHint": "Valid JSON only. Leave empty to clear.",
+    "faqHint": "Array of {question_en, answer_en, question_bn, answer_bn} objects.",
+    "remove": "Remove",
+    "deleted": "Deleted",
+    "confirmDelete": "Delete permanently?",
+    "searchPlaceholder": "Search…",
+    "role": "Role",
+    "email": "Email",
+    "phone": "Phone",
+    "joined": "Joined",
+    "categoriesTitle": "Marketplace categories",
+    "categoriesSubtitle": "Add, rename, reorder and hide the product categories shown in the Digital Haat.",
+    "newCategory": "New category",
+    "editCategory": "Edit category",
+    "categoryNameEn": "English name",
+    "categoryNameBn": "Bangla name",
+    "categorySlug": "Slug",
+    "categorySlugHint": "Stable identifier used in links and listing data. It cannot be changed while listings use the category.",
+    "categoryEmoji": "Emoji",
+    "categorySortOrder": "Sort order",
+    "categoryListings": "Listings",
+    "categoryActive": "Active",
+    "categoryInactive": "Hidden",
+    "categoryActiveHint": "Inactive categories are hidden from the public marketplace and cannot be chosen for new listings.",
+    "socialFacebookUrl": "Facebook page link",
+    "socialYoutubeUrl": "YouTube channel link",
+    "statPendingListings": "Pending listings"
+  },
+  "categories": {
+    "poultry_livestock": "Poultry & livestock",
+    "fish_shrimp": "Fish & shrimp",
+    "molasses_sap": "Molasses & date sap",
+    "jute_rope_craft": "Jute, rope & craft",
+    "crops_vegetables": "Crops & vegetables",
+    "seeds_saplings": "Seeds & saplings",
+    "other": "Other"
+  },
+  "units": {
+    "kg": "kg",
+    "piece": "piece",
+    "pair": "pair",
+    "liter": "litre",
+    "bundle": "bundle"
+  },
+  "medicineCategories": {
+    "insecticide": "Insecticide",
+    "fungicide": "Fungicide",
+    "herbicide": "Herbicide",
+    "fertilizer": "Fertilizer",
+    "organic": "Organic"
+  },
+  "footer": {
+    "about": "KrishiAI is a free, open-source crop doctor and direct-connect marketplace for Bangladeshi farmers and rural artisans.",
+    "explore": "Explore",
+    "resources": "Resources",
+    "apiDocs": "API documentation",
+    "llms": "llms.txt",
+    "sitemap": "Sitemap",
+    "admin": "Admin panel",
+    "rights": "© {{year}} KrishiAI. Built for farmers, with ❤️.",
+    "language": "Language",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "phone": "Enter a valid phone number, for example +8801712345678.",
+    "price": "Enter a valid price.",
+    "images": "Please choose a valid image.",
+    "generic": "Please check the highlighted fields."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has moved.",
+    "cta": "Back to home"
+  },
+  "profile": {
+    "title": "My profile",
+    "subtitle": "Update your personal details, avatar and location.",
+    "personal": "Personal details",
+    "email": "Email",
+    "emailHint": "Optional. Used as a backup contact.",
+    "preferredLanguage": "Preferred language",
+    "languageBn": "বাংলা (Bangla)",
+    "languageEn": "English",
+    "chooseAvatar": "Choose photo",
+    "removeAvatar": "Remove photo",
+    "avatarHint": "JPG, PNG or WebP, up to 2 MB. Large photos are compressed automatically.",
+    "location": "Your location",
+    "save": "Save profile",
+    "saved": "Profile updated.",
+    "phoneTitle": "Phone number",
+    "phoneSubtitle": "Used for account recovery and so buyers or sellers can reach you.",
+    "phoneVerified": "Verified",
+    "phoneVerifyTitle": "Verify your phone number",
+    "phoneVerifyBanner": "You signed in with {{provider}}. Add and verify a mobile number to complete your profile and sell listings.",
+    "phoneChangeHint": "We will send a 6-digit code to verify this number.",
+    "phoneSendCode": "Send verification code",
+    "phoneVerify": "Verify phone number",
+    "phoneChange": "Change number",
+    "phoneSuccess": "Phone number verified."
+  },
+  "listingChat": {
+    "title": "Chat with seller",
+    "inboxTitle": "Messages",
+    "inboxSubtitle": "Your conversations about listings.",
+    "emptyTitle": "No conversations yet",
+    "emptyText": "Open a listing and tap Chat with seller to ask for details.",
+    "emptyThread": "Start the conversation. Ask about price, quantity or pick-up.",
+    "selectConversation": "Select a conversation to read and reply.",
+    "with": "With {{name}}",
+    "placeholder": "Type your message…",
+    "send": "Send",
+    "refresh": "Refresh"
+  },
+  "legal": {
+    "eyebrow": "Legal",
+    "lastUpdated": "Last updated: {{date}}",
+    "updatedDate": "December 17, 2026",
+    "contactTitle": "Contact us",
+    "contactBody": "For privacy requests or questions about these documents, email us at",
+    "backHome": "Back to home",
+    "privacy": {
+      "title": "Privacy Policy",
+      "intro": "KrishiAI (“we”, “our”, “us”) operates krishiai.site, a free AI crop doctor and direct-connect marketplace for farmers and rural artisans in Bangladesh. This Privacy Policy explains what information we collect, how we use it, and the choices you have.",
+      "sections": [
+        {
+          "title": "1. Information we collect",
+          "paragraphs": [
+            "Account information: when you register manually or sign in with Google or Facebook, we collect your name, mobile number, email address (if provided), preferred language and profile photo. Passwords are stored only in hashed form. For social sign-in, we receive basic profile information such as your name, email address and public profile picture from the provider.",
+            "Seller and listing information: when you publish a listing, we collect the title, description, category, price, unit, quantity, photos, contact phone number and full location (division, zila, upazila, union and village). Listings are public.",
+            "AI Crop Doctor content: questions, text, voice input and photos you submit to the AI assistant, along with the answers generated, so we can provide the service and cache responses for faster answers.",
+            "Communications: messages you send through listing chat, and support or privacy requests you send to us.",
+            "Verification and technical data: we use your mobile number to send one-time verification codes by SMS. We also collect basic technical data such as browser type, device information, IP address and server logs needed for security, debugging and performance."
+          ]
+        },
+        {
+          "title": "2. How we use your information",
+          "paragraphs": [
+            "To create and manage your account, verify your mobile number and keep your profile secure.",
+            "To publish and display listings, connect buyers and sellers, and enable direct phone or chat contact between them.",
+            "To provide AI crop diagnosis, medicine guidance and related answers in Bangla or English.",
+            "To prevent fraud, abuse, spam and misuse, and to moderate listings, chats and accounts.",
+            "To operate, maintain and improve the service, respond to requests and comply with applicable law.",
+            "We do not sell your personal information and do not use it for third-party advertising."
+          ]
+        },
+        {
+          "title": "3. What is public",
+          "paragraphs": [
+            "Your listings — including photos, description, category, price, location and contact phone number — are visible to everyone using the marketplace. Your name and profile photo may also appear on your listings and in chats.",
+            "Listing chat messages are visible to the participants of that conversation. Authorized administrators may access content when needed for safety, moderation or legal reasons.",
+            "Please do not upload sensitive personal, financial or confidential information in listings, photos or chats."
+          ]
+        },
+        {
+          "title": "4. Third-party services",
+          "paragraphs": [
+            "We rely on trusted service providers to operate KrishiAI: Google and Facebook for optional social login; BulkSMSDhaka for OTP SMS delivery; Cloudflare R2 for storing uploaded media such as listing and chat images; and AI and hosting providers that process requests on our behalf.",
+            "These providers process information only as needed to deliver their services and are subject to their own privacy policies. Some providers may process or store data outside Bangladesh; we take reasonable steps to protect it."
+          ]
+        },
+        {
+          "title": "5. Cookies and browser storage",
+          "paragraphs": [
+            "We use essential browser storage (such as local storage) to keep you signed in and remember your language preference, and we cache app assets for offline use. We do not use advertising cookies or third-party tracking for ads."
+          ]
+        },
+        {
+          "title": "6. Data retention and deletion",
+          "paragraphs": [
+            "We keep your account information while your account is active and as needed to operate the service, resolve disputes, prevent abuse and meet legal obligations.",
+            "If you delete content or request account deletion, we will remove or anonymize your personal information within a reasonable period, except where we must retain records for legal, security or backup purposes.",
+            "You can request deletion of your account by emailing us at the contact address below."
+          ]
+        },
+        {
+          "title": "7. Security",
+          "paragraphs": [
+            "We use passwords stored as secure hashes, phone verification, access controls and reasonable technical and organizational measures to protect your information. No method of transmission or storage is completely secure, so please keep your password private and contact us if you believe your account has been compromised."
+          ]
+        },
+        {
+          "title": "8. Your choices and rights",
+          "paragraphs": [
+            "You can review and update your name, email, avatar, language, phone number and location from your profile, and edit or delete your listings.",
+            "Subject to applicable law, you may request access to, correction of, or deletion of your personal information, or object to certain processing. To make a request, email us and include your registered mobile number so we can verify your identity.",
+            "You may withdraw consent for optional features such as social login by not using them or contacting us; this does not affect processing needed to provide the service."
+          ]
+        },
+        {
+          "title": "9. Children and minors",
+          "paragraphs": [
+            "KrishiAI is intended for farmers, buyers, sellers and artisans who can enter into valid agreements. It is not directed to children under 13. If you are a minor, use the service only with the involvement and consent of a parent or legal guardian. If we learn that we have collected personal information from a child without appropriate consent, we will delete it."
+          ]
+        },
+        {
+          "title": "10. Changes to this policy",
+          "paragraphs": [
+            "We may update this Privacy Policy from time to time. When we make changes, we will post the updated policy on this page and update the “Last updated” date. Continued use of the service after changes means you accept the updated policy."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms & Conditions",
+      "intro": "Welcome to KrishiAI. These Terms & Conditions (“Terms”) govern your access to and use of krishiai.site and related services, including the AI Crop Doctor and the Digital Haat marketplace. By creating an account or using the service, you agree to these Terms. If you do not agree, please do not use the service.",
+      "sections": [
+        {
+          "title": "1. Acceptance of terms",
+          "paragraphs": [
+            "By registering, signing in or using KrishiAI, you confirm that you have read, understood and agreed to these Terms and our Privacy Policy. During manual registration you must tick the agreement checkbox confirming your acceptance."
+          ]
+        },
+        {
+          "title": "2. Eligibility and accounts",
+          "paragraphs": [
+            "You must provide accurate, current and complete information and keep it updated. You are responsible for maintaining the confidentiality of your password and for all activity on your account.",
+            "Phone verification is required to use certain features, including publishing listings. Only your verified phone number can be used as a listing contact number.",
+            "Notify us immediately if you suspect unauthorized access to your account."
+          ]
+        },
+        {
+          "title": "3. The service",
+          "paragraphs": [
+            "KrishiAI provides a free AI crop doctor and a direct-connect marketplace where farmers and rural artisans can list products and buyers can contact them. We are not a party to any sale, purchase, payment, delivery or contract between users.",
+            "We do not process payments, hold funds in escrow, take commissions, or provide delivery or inspection services. Buyers and sellers deal directly with each other and are solely responsible for agreeing on price, quality, payment, delivery and any applicable taxes or permits."
+          ]
+        },
+        {
+          "title": "4. AI Crop Doctor disclaimer",
+          "paragraphs": [
+            "AI answers, diagnoses, medicine recommendations and organic remedies are provided for general informational purposes only. They may be incomplete, inaccurate or unsuitable for your specific crop, pest, soil or weather conditions.",
+            "Always read and follow product labels and local regulations, and consult a qualified agricultural professional such as a Sub-Assistant Agriculture Officer (SAAO) or local extension officer before applying pesticides or making important farming decisions. Never delay professional advice because of an AI response."
+          ]
+        },
+        {
+          "title": "5. Marketplace listings and seller obligations",
+          "paragraphs": [
+            "Sellers must publish accurate descriptions, photos, prices, quantities, locations and contact details, and must have the legal right to sell the listed items.",
+            "Sellers must comply with all applicable laws and must not list illegal, stolen, counterfeit, dangerous or prohibited items, or mislead buyers in any way.",
+            "We may review, edit, hide or remove any listing, and may suspend or terminate accounts that violate these Terms or applicable law, without prior notice."
+          ]
+        },
+        {
+          "title": "6. Buyer responsibilities",
+          "paragraphs": [
+            "Buyers are responsible for verifying the identity of sellers, inspecting goods, confirming quality, quantity and legality, and making safe payment arrangements. Be cautious of requests for advance payments or unusual deals.",
+            "Any transaction you enter into is solely between you and the other user, and at your own risk."
+          ]
+        },
+        {
+          "title": "7. Acceptable use",
+          "paragraphs": [
+            "You agree not to: break any law or regulation; post false, abusive, obscene, hateful, spam or infringing content; impersonate others; harvest or scrape data; attempt to access other accounts or systems without permission; distribute malware; or misuse OTP codes, phone numbers or chat features.",
+            "We may investigate suspected violations and cooperate with law enforcement where required."
+          ]
+        },
+        {
+          "title": "8. Your content and licence",
+          "paragraphs": [
+            "You keep ownership of the photos, text, listings and messages you submit. By posting content, you grant KrishiAI a non-exclusive, worldwide, royalty-free licence to host, store, reproduce, display and process that content for the purpose of operating and promoting the service.",
+            "You confirm that you own or have permission to share everything you upload. Uploaded media may be stored with our cloud storage provider (Cloudflare R2). We may remove content that violates these Terms."
+          ]
+        },
+        {
+          "title": "9. Phone verification and messages",
+          "paragraphs": [
+            "We send one-time verification codes by SMS through our provider. Standard SMS or data charges from your mobile operator may apply. You agree to provide a phone number you control."
+          ]
+        },
+        {
+          "title": "10. Intellectual property",
+          "paragraphs": [
+            "KrishiAI’s name, logo, software, design, text and original content are owned by us or our licensors and are protected by applicable laws. You may use the service for personal or lawful business purposes, but not copy, resell, reverse engineer or exploit it without permission.",
+            "Medicine names, brands and product information belong to their respective owners and are provided for reference only."
+          ]
+        },
+        {
+          "title": "11. Third-party services and links",
+          "paragraphs": [
+            "The service may use third-party sign-in providers and contain links to external websites. We are not responsible for the content, availability or privacy practices of third-party services."
+          ]
+        },
+        {
+          "title": "12. Disclaimer of warranties",
+          "paragraphs": [
+            "The service is provided “as is” and “as available”. To the maximum extent permitted by law, we make no warranties that the service will be uninterrupted, secure, error-free or accurate, or that listings, users or AI answers can be relied upon."
+          ]
+        },
+        {
+          "title": "13. Limitation of liability",
+          "paragraphs": [
+            "To the maximum extent permitted by law, KrishiAI and its team will not be liable for any indirect, incidental, special, consequential or punitive loss, or for loss of profits, data, crops, livestock or business, arising from your use of the service, reliance on AI guidance, or any transaction or interaction with another user.",
+            "Nothing in these Terms limits liability that cannot be limited or excluded under applicable law."
+          ]
+        },
+        {
+          "title": "14. Indemnity",
+          "paragraphs": [
+            "You agree to indemnify and hold KrishiAI harmless from claims, losses, damages and expenses arising from your violation of these Terms, your content, or your dealings with other users, to the extent permitted by law."
+          ]
+        },
+        {
+          "title": "15. Suspension and termination",
+          "paragraphs": [
+            "We may suspend or terminate your access if you breach these Terms, if required by law, or if needed to protect the service and its users. You may stop using the service at any time and request account deletion."
+          ]
+        },
+        {
+          "title": "16. Changes to these Terms",
+          "paragraphs": [
+            "We may update these Terms from time to time. We will publish the updated version on this page with a new “Last updated” date. Continued use of the service after changes take effect means you accept the revised Terms."
+          ]
+        },
+        {
+          "title": "17. Governing law",
+          "paragraphs": [
+            "These Terms are governed by the laws of Bangladesh. Any dispute will be subject to the jurisdiction of the courts of Bangladesh. Please contact us first so we can try to resolve the issue informally."
+          ]
+        },
+        {
+          "title": "18. Contact",
+          "paragraphs": [
+            "If you have questions about these Terms or the service, email us at admin@krishiai.site."
+          ]
+        }
+      ]
+    }
+  },
+  "moderation": {
+    "label": "Moderation",
+    "pending": "Pending review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "approve": "Approve",
+    "reject": "Reject",
+    "pendingNotice": "This listing is waiting for admin approval, usually within 24 hours. Only you and admins can see it right now.",
+    "rejectedNotice": "An admin rejected this listing. Edit it to resubmit it for review.",
+    "submitted": "Your listing was submitted. It will be public after admin approval.",
+    "resubmitted": "Your listing was resubmitted for review."
+  },
+  "push": {
+    "toggle": "Notifications",
+    "enabled": "Push notifications are on for this device.",
+    "disabled": "Push notifications are off for this device.",
+    "denied": "Notification permission was not granted.",
+    "blocked": "Notifications are blocked for this site. Allow them in your browser settings (lock icon) and try again.",
+    "noServiceWorker": "Notifications are not available in this session. Try again on the deployed site or after installing the app."
+  },
+  "pwa": {
+    "install": "Install app",
+    "installed": "The app was installed.",
+    "installTitle": "Install KrishiAI",
+    "installText": "Add KrishiAI to your device for quick access and notifications.",
+    "close": "Close install prompt"
+  }
+}
