@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from '../lib/api'
+import { api, takeBootHome } from '../lib/api'
 import { CategoriesContext } from './categories-context'
 
 export function CategoriesProvider({ children }) {
@@ -8,16 +8,51 @@ export function CategoriesProvider({ children }) {
 
   useEffect(() => {
     const controller = new AbortController()
+    let active = true
 
-    api
-      .get('/listing-categories', { signal: controller.signal })
-      .then(({ data }) => setCategories(data.data ?? []))
-      .catch(() => {
+    const load = async () => {
+      const boot = takeBootHome('categories')
+
+      if (boot) {
+        try {
+          const home = await boot
+
+          if (Array.isArray(home?.categories)) {
+            return home.categories
+          }
+        } catch {
+          // Fall through to the standalone endpoint.
+        }
+      }
+
+      try {
+        const { data } = await api.get('/listing-categories', {
+          signal: controller.signal,
+        })
+
+        return data.data ?? []
+      } catch {
         // Keep the last known categories when the API is unreachable.
-      })
-      .finally(() => setLoading(false))
+        return null
+      }
+    }
 
-    return () => controller.abort()
+    load()
+      .then((next) => {
+        if (active && next) {
+          setCategories(next)
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
   }, [])
 
   const refresh = useCallback(async () => {

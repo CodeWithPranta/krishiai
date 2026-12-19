@@ -44,4 +44,27 @@ class MedicineFactory extends Factory
             'is_organic' => true,
         ]);
     }
+
+    /**
+     * Indicate that the entry is a seed variety.
+     */
+    public function seed(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'brand_name' => 'রোপণ হাইব্রিড মরিচ',
+            'generic_name' => 'হাইব্রিড মরিচ বীজ',
+            'variety' => 'হাইব্রিড মরিচ',
+            'company_name' => 'Square',
+            'origin' => 'ভারত',
+            'category' => MedicineCategory::Seed,
+            'target_crops' => 'মরিচ (Chilli)',
+            'target_diseases' => 'রোগমুক্ত প্রত্যয়িত বীজ',
+            'dosage_bn' => 'প্রতি একরে ৮০-১০০ গ্রাম',
+            'dosage_en' => '80-100 g per acre',
+            'application_method_bn' => 'বপন বা চারা রোপণ করে চাষ করুন।',
+            'application_method_en' => 'Sow directly or transplant seedlings.',
+            'features_bn' => 'ফল ৭-৮ সে.মি.; ৬০-৬৫ দিনে ফসল।',
+            'features_en' => 'Fruit 7-8 cm; harvest in 60-65 days.',
+        ]);
+    }
 }

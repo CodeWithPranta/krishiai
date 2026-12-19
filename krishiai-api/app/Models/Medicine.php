@@ -13,7 +13,9 @@ use Illuminate\Database\Eloquent\Model;
     'slug',
     'brand_name',
     'generic_name',
+    'variety',
     'company_name',
+    'origin',
     'category',
     'target_crops',
     'target_diseases',
@@ -21,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
     'dosage_en',
     'application_method_bn',
     'application_method_en',
+    'features_bn',
+    'features_en',
     'is_organic',
     'is_featured',
 ])]

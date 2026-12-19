@@ -195,6 +195,36 @@ class ChatApiTest extends TestCase
         $this->assertStringContainsString('0.5 ml per litre of water', $result);
     }
 
+    public function test_the_medicine_tool_returns_seed_varieties_with_seed_details(): void
+    {
+        $seed = Medicine::factory()->seed()->create([
+            'brand_name' => 'রুমিন',
+            'variety' => 'হাইব্রিড ঘাস বীজ',
+            'origin' => 'ভারত',
+            'target_crops' => 'ঘাস (Fodder grass)',
+        ]);
+
+        $tool = new SearchMedicineTool(PreferredLanguage::Bn);
+
+        $result = (string) $tool->handle(new ToolRequest(['keyword' => 'রুমিন']));
+
+        $this->assertCount(1, $tool->matches);
+        $this->assertSame($seed->id, $tool->matches->first()->id);
+
+        $payload = json_decode($result, true);
+
+        $this->assertSame('রুমিন', $payload['medicines'][0]['brand_name']);
+        $this->assertSame('হাইব্রিড ঘাস বীজ', $payload['medicines'][0]['variety']);
+        $this->assertSame('ভারত', $payload['medicines'][0]['origin']);
+        $this->assertNotNull($payload['medicines'][0]['features']);
+
+        $byCrop = new SearchMedicineTool(PreferredLanguage::Bn);
+        $byCrop->handle(new ToolRequest(['crop' => 'ঘাস']));
+
+        $this->assertCount(1, $byCrop->matches);
+        $this->assertSame($seed->id, $byCrop->matches->first()->id);
+    }
+
     public function test_the_marketplace_tool_only_returns_active_listings(): void
     {
         $listing = MarketplaceListing::factory()->create([

@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { Spinner } from '../ui'
 import InstallPrompt from './InstallPrompt'
 import MobileTabBar from './MobileTabBar'
 import SiteFooter from './SiteFooter'
@@ -21,7 +22,15 @@ export default function PublicLayout() {
       <ScrollToTop />
       <SiteHeader />
       <main id="main" className="flex-1">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="mx-auto flex min-h-[50vh] max-w-6xl items-center justify-center px-4">
+              <Spinner />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
       <MobileTabBar />

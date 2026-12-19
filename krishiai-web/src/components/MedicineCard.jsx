@@ -7,10 +7,15 @@ import { Badge } from './ui'
 export default function MedicineCard({ medicine }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language === 'bn' ? 'bn' : 'en'
+  const isSeed = medicine.category === 'seed'
   const dosage =
     language === 'bn'
       ? medicine.dosage_bn || medicine.dosage_en
       : medicine.dosage_en || medicine.dosage_bn
+  const features =
+    language === 'bn'
+      ? medicine.features_bn || medicine.features_en
+      : medicine.features_en || medicine.features_bn
   const categoryLabel = MEDICINE_CATEGORIES.includes(medicine.category)
     ? t(`medicineCategories.${medicine.category}`)
     : medicine.category
@@ -44,9 +49,16 @@ export default function MedicineCard({ medicine }) {
         {medicine.company_name}
       </p>
 
+      {isSeed && medicine.variety && (
+        <p className="text-xs text-stone-500">
+          <span className="font-semibold text-stone-600">{t('medicines.variety')}:</span>{' '}
+          {medicine.variety}
+        </p>
+      )}
+
       <div className="rounded-lg bg-stone-50 p-3">
         <p className="text-[11px] font-semibold tracking-wide text-stone-400 uppercase">
-          {t('medicines.dosage')}
+          {t(isSeed ? 'medicines.seedRate' : 'medicines.dosage')}
         </p>
         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-700">
           {dosage}
@@ -55,7 +67,7 @@ export default function MedicineCard({ medicine }) {
 
       <div className="mt-auto flex items-center justify-between text-xs">
         <span className="line-clamp-1 text-stone-500">
-          {medicine.target_diseases}
+          {isSeed ? features || medicine.target_crops : medicine.target_diseases}
         </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-brand-700">
           {t('common.viewAll')}

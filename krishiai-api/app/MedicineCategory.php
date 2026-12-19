@@ -9,4 +9,6 @@ enum MedicineCategory: string
     case Herbicide = 'herbicide';
     case Fertilizer = 'fertilizer';
     case Organic = 'organic';
+    case GrowthRegulator = 'growth_regulator';
+    case Seed = 'seed';
 }

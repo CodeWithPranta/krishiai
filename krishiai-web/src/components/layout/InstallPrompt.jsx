@@ -1,5 +1,5 @@
 import { Download, X } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../contexts/toast-context'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
@@ -9,7 +9,7 @@ const DISMISSED_KEY = 'krishiai.pwa-install-dismissed'
 
 const wasDismissed = () => {
   try {
-    return window.localStorage.getItem(DISMISSED_KEY) === '1'
+    return window.sessionStorage.getItem(DISMISSED_KEY) === '1'
   } catch {
     return false
   }
@@ -18,8 +18,8 @@ const wasDismissed = () => {
 /**
  * Floating install option shown on the right edge of the screen.
  *
- * Dismissal and installation are remembered on the device so the prompt never
- * keeps coming back once it was closed or the app is installed.
+ * Dismissal lasts for the current browser session so the prompt can appear
+ * again on a later visit. Installation is remembered on the device.
  */
 export default function InstallPrompt() {
   const { t } = useTranslation()
@@ -28,11 +28,19 @@ export default function InstallPrompt() {
   const [dismissed, setDismissed] = useState(wasDismissed)
   const [installing, setInstalling] = useState(false)
 
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem(DISMISSED_KEY)
+    } catch {
+      // Ignore storage failures; dismissal is tracked for this session.
+    }
+  }, [])
+
   const close = useCallback(() => {
     setDismissed(true)
 
     try {
-      window.localStorage.setItem(DISMISSED_KEY, '1')
+      window.sessionStorage.setItem(DISMISSED_KEY, '1')
     } catch {
       // Ignore storage failures; the prompt still closes for this session.
     }

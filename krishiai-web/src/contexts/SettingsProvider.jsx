@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from '../lib/api'
+import { api, takeBootHome } from '../lib/api'
 import { SettingsContext } from './settings-context'
 
 export function SettingsProvider({ children }) {
@@ -8,16 +8,51 @@ export function SettingsProvider({ children }) {
 
   useEffect(() => {
     const controller = new AbortController()
+    let active = true
 
-    api
-      .get('/site-settings', { signal: controller.signal })
-      .then(({ data }) => setSettings(data.data ?? {}))
-      .catch(() => {
+    const load = async () => {
+      const boot = takeBootHome('settings')
+
+      if (boot) {
+        try {
+          const home = await boot
+
+          if (home?.settings !== undefined) {
+            return home.settings ?? {}
+          }
+        } catch {
+          // Fall through to the standalone endpoint.
+        }
+      }
+
+      try {
+        const { data } = await api.get('/site-settings', {
+          signal: controller.signal,
+        })
+
+        return data.data ?? {}
+      } catch {
         // Keep the last known settings when the API is unreachable.
-      })
-      .finally(() => setLoading(false))
+        return null
+      }
+    }
 
-    return () => controller.abort()
+    load()
+      .then((next) => {
+        if (active && next) {
+          setSettings(next)
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
   }, [])
 
   const refresh = useCallback(async () => {

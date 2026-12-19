@@ -34,6 +34,86 @@ const resolveCondition = (code) =>
   CONDITIONS.find((condition) => condition.codes.includes(code)) ??
   FALLBACK_CONDITION
 
+const WEATHER_CACHE_KEY = 'krishiai.weather.v1'
+const LOCATION_CACHE_KEY = 'krishiai.location.v1'
+const WEATHER_TTL = 30 * 60 * 1000
+const WEATHER_STALE_LIMIT = 6 * 60 * 60 * 1000
+const LOCATION_TTL = 12 * 60 * 60 * 1000
+const WEATHER_TIMEOUT = 5000
+const IP_TIMEOUT = 1800
+const DEFAULT_LOCATION = {
+  latitude: 23.8103,
+  longitude: 90.4125,
+  place: null,
+}
+
+const readStored = (key) => {
+  try {
+    const raw = window.localStorage.getItem(key)
+
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+const writeStored = (key, value) => {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Storage can be unavailable in private contexts.
+  }
+}
+
+const readWeatherCache = () => {
+  const cached = readStored(WEATHER_CACHE_KEY)
+
+  if (
+    !cached?.data ||
+    !Number.isFinite(cached.expiresAt) ||
+    cached.expiresAt < Date.now() - WEATHER_STALE_LIMIT
+  ) {
+    return null
+  }
+
+  return cached
+}
+
+const readCachedLocation = () => {
+  const cached = readStored(LOCATION_CACHE_KEY)
+
+  if (
+    !cached?.value ||
+    !Number.isFinite(cached.expiresAt) ||
+    cached.expiresAt <= Date.now()
+  ) {
+    return null
+  }
+
+  return cached.value
+}
+
+const fetchWithTimeout = async (url, { signal, timeout, ...options }) => {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  const timer = window.setTimeout(abort, timeout)
+
+  if (signal) {
+    if (signal.aborted) {
+      controller.abort()
+    } else {
+      signal.addEventListener('abort', abort, { once: true })
+    }
+  }
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal })
+  } finally {
+    window.clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
+  }
+}
+
 const currentPosition = () =>
   new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
@@ -43,15 +123,15 @@ const currentPosition = () =>
     }
 
     navigator.geolocation.getCurrentPosition(resolve, reject, {
-      timeout: 8000,
+      timeout: 5000,
       maximumAge: 10 * 60 * 1000,
     })
   })
 
 /**
  * Find the visitor's coordinates. An already-granted precise location wins;
- * otherwise the approximate location from the IP address is used, and the
- * browser prompt is only the last resort.
+ * otherwise a cached or IP-based approximate location is used. The fallback
+ * coordinates keep the card working without an unsolicited browser prompt.
  */
 const locate = async (signal) => {
   let permissionGranted = false
@@ -65,41 +145,58 @@ const locate = async (signal) => {
   }
 
   if (permissionGranted) {
-    const position = await currentPosition()
+    try {
+      const position = await currentPosition()
 
-    return {
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
-      place: null,
+      return {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        place: null,
+      }
+    } catch {
+      // Fall back to the approximate location below.
     }
+  }
+
+  const cachedLocation = readCachedLocation()
+
+  if (cachedLocation) {
+    return cachedLocation
   }
 
   try {
-    const response = await fetch('https://ipwho.is/', { signal })
-    const data = await response.json()
+    const response = await fetchWithTimeout('https://ipwho.is/', {
+      signal,
+      timeout: IP_TIMEOUT,
+    })
 
-    if (
-      data?.success !== false &&
-      Number.isFinite(data?.latitude) &&
-      Number.isFinite(data?.longitude)
-    ) {
-      return {
-        latitude: data.latitude,
-        longitude: data.longitude,
-        place: data.city || data.region || null,
+    if (response.ok) {
+      const data = await response.json()
+
+      if (
+        data?.success !== false &&
+        Number.isFinite(data?.latitude) &&
+        Number.isFinite(data?.longitude)
+      ) {
+        const location = {
+          latitude: data.latitude,
+          longitude: data.longitude,
+          place: data.city || data.region || null,
+        }
+
+        writeStored(LOCATION_CACHE_KEY, {
+          value: location,
+          expiresAt: Date.now() + LOCATION_TTL,
+        })
+
+        return location
       }
     }
   } catch {
-    // Fall back to the browser's precise location below.
+    // Fall back to the default location below.
   }
 
-  const position = await currentPosition()
-
-  return {
-    latitude: position.coords.latitude,
-    longitude: position.coords.longitude,
-    place: null,
-  }
+  return DEFAULT_LOCATION
 }
 
 /**
@@ -109,12 +206,20 @@ const locate = async (signal) => {
 export default function WeatherStat() {
   const { t, i18n } = useTranslation()
   const language = i18n.language === 'bn' ? 'bn' : 'en'
-  const [weather, setWeather] = useState(null)
+  const [weather, setWeather] = useState(() => readWeatherCache()?.data ?? null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    const cached = readWeatherCache()
+
+    if (cached && cached.expiresAt > Date.now()) {
+      return undefined
+    }
+
     const controller = new AbortController()
     let active = true
+    let idleId = null
+    let timerId = null
 
     const load = async () => {
       try {
@@ -130,10 +235,15 @@ export default function WeatherStat() {
           timezone: 'auto',
           forecast_days: '2',
         })
-        const response = await fetch(
+        const response = await fetchWithTimeout(
           `https://api.open-meteo.com/v1/forecast?${params}`,
-          { signal: controller.signal },
+          { signal: controller.signal, timeout: WEATHER_TIMEOUT },
         )
+
+        if (!response.ok) {
+          throw new Error('Weather request failed')
+        }
+
         const data = await response.json()
 
         if (!active) {
@@ -141,7 +251,9 @@ export default function WeatherStat() {
         }
 
         if (!Number.isFinite(data?.current?.temperature_2m)) {
-          setFailed(true)
+          if (!cached?.data) {
+            setFailed(true)
+          }
 
           return
         }
@@ -162,7 +274,7 @@ export default function WeatherStat() {
             rain: data.hourly.precipitation_probability?.[start + index],
           }))
 
-        setWeather({
+        const nextWeather = {
           temperature: data.current.temperature_2m,
           code: data.current.weather_code ?? 0,
           feels: data.current.apparent_temperature,
@@ -173,19 +285,37 @@ export default function WeatherStat() {
           rain: data.daily?.precipitation_probability_max?.[0],
           place,
           next24,
+        }
+
+        writeStored(WEATHER_CACHE_KEY, {
+          data: nextWeather,
+          expiresAt: Date.now() + WEATHER_TTL,
         })
+        setWeather(nextWeather)
       } catch {
-        if (active) {
+        if (active && !cached?.data) {
           setFailed(true)
         }
       }
     }
 
-    load()
+    if ('requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(() => load(), { timeout: 900 })
+    } else {
+      timerId = window.setTimeout(() => load(), 250)
+    }
 
     return () => {
       active = false
       controller.abort()
+
+      if (idleId !== null) {
+        window.cancelIdleCallback?.(idleId)
+      }
+
+      if (timerId !== null) {
+        window.clearTimeout(timerId)
+      }
     }
   }, [])
 

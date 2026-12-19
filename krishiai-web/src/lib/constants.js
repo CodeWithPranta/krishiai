@@ -6,6 +6,8 @@ export const MEDICINE_CATEGORIES = [
   'herbicide',
   'fertilizer',
   'organic',
+  'growth_regulator',
+  'seed',
 ]
 
 export const LISTING_STATUSES = ['available', 'sold']

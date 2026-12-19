@@ -85,6 +85,35 @@ class AdminApiTest extends TestCase
         $this->assertDatabaseMissing('medicines', ['id' => $medicineId]);
     }
 
+    public function test_admins_can_create_a_seed_product_with_seed_fields(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/admin/medicines', $this->medicinePayload([
+                'brand_name' => 'রোপণ হাইব্রিড মরিচ',
+                'generic_name' => 'হাইব্রিড মরিচ বীজ',
+                'variety' => 'হাইব্রিড মরিচ',
+                'company_name' => 'Square',
+                'origin' => 'ভারত',
+                'category' => MedicineCategory::Seed->value,
+                'target_crops' => 'মরিচ (Chilli)',
+                'target_diseases' => 'রোগমুক্ত প্রত্যয়িত বীজ',
+                'features_bn' => 'ফল ৭-৮ সে.মি.; ৬০-৬৫ দিনে ফসল।',
+                'features_en' => 'Fruit 7-8 cm; harvest in 60-65 days.',
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('data.category', MedicineCategory::Seed->value)
+            ->assertJsonPath('data.variety', 'হাইব্রিড মরিচ')
+            ->assertJsonPath('data.origin', 'ভারত')
+            ->assertJsonPath('data.features_en', 'Fruit 7-8 cm; harvest in 60-65 days.');
+
+        $this->assertDatabaseHas('medicines', [
+            'brand_name' => 'রোপণ হাইব্রিড মরিচ',
+            'category' => MedicineCategory::Seed->value,
+        ]);
+    }
+
     public function test_admins_can_import_medicines_from_csv(): void
     {
         $admin = User::factory()->admin()->create();

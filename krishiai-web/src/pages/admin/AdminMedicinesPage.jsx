@@ -22,7 +22,9 @@ import { MEDICINE_CATEGORIES } from '../../lib/constants'
 const EMPTY = {
   brand_name: '',
   generic_name: '',
+  variety: '',
   company_name: '',
+  origin: '',
   category: '',
   target_crops: '',
   target_diseases: '',
@@ -30,6 +32,8 @@ const EMPTY = {
   dosage_en: '',
   application_method_bn: '',
   application_method_en: '',
+  features_bn: '',
+  features_en: '',
   is_organic: false,
   is_featured: false,
 }
@@ -37,7 +41,9 @@ const EMPTY = {
 const CSV_COLUMNS = [
   'brand_name',
   'generic_name',
+  'variety',
   'company_name',
+  'origin',
   'category',
   'target_crops',
   'target_diseases',
@@ -45,6 +51,8 @@ const CSV_COLUMNS = [
   'dosage_en',
   'application_method_bn',
   'application_method_en',
+  'features_bn',
+  'features_en',
   'is_organic',
   'is_featured',
 ]
@@ -103,7 +111,9 @@ export default function AdminMedicinesPage() {
     setForm({
       brand_name: medicine.brand_name ?? '',
       generic_name: medicine.generic_name ?? '',
+      variety: medicine.variety ?? '',
       company_name: medicine.company_name ?? '',
+      origin: medicine.origin ?? '',
       category: medicine.category ?? '',
       target_crops: medicine.target_crops ?? '',
       target_diseases: medicine.target_diseases ?? '',
@@ -111,6 +121,8 @@ export default function AdminMedicinesPage() {
       dosage_en: medicine.dosage_en ?? '',
       application_method_bn: medicine.application_method_bn ?? '',
       application_method_en: medicine.application_method_en ?? '',
+      features_bn: medicine.features_bn ?? '',
+      features_en: medicine.features_en ?? '',
       is_organic: Boolean(medicine.is_organic),
       is_featured: Boolean(medicine.is_featured),
     })
@@ -569,6 +581,48 @@ export default function AdminMedicinesPage() {
             </Field>
           </div>
 
+          {form.category === 'seed' && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label={t('medicines.variety')} htmlFor="variety" error={errors.variety?.[0]}>
+                  <Input
+                    id="variety"
+                    value={form.variety}
+                    onChange={(event) => updateField('variety', event.target.value)}
+                    invalid={Boolean(errors.variety)}
+                  />
+                </Field>
+                <Field label={t('medicines.origin')} htmlFor="origin" error={errors.origin?.[0]}>
+                  <Input
+                    id="origin"
+                    value={form.origin}
+                    onChange={(event) => updateField('origin', event.target.value)}
+                    invalid={Boolean(errors.origin)}
+                  />
+                </Field>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Field label={`${t('medicines.features')} (বাংলা)`} htmlFor="features_bn" error={errors.features_bn?.[0]}>
+                  <Textarea
+                    id="features_bn"
+                    rows={4}
+                    value={form.features_bn}
+                    onChange={(event) => updateField('features_bn', event.target.value)}
+                  />
+                </Field>
+                <Field label={`${t('medicines.features')} (English)`} htmlFor="features_en" error={errors.features_en?.[0]}>
+                  <Textarea
+                    id="features_en"
+                    rows={4}
+                    value={form.features_en}
+                    onChange={(event) => updateField('features_en', event.target.value)}
+                  />
+                </Field>
+              </div>
+            </>
+          )}
+
           <Field label={t('medicines.targets')} htmlFor="target_crops" required error={errors.target_crops?.[0]}>
             <Input
               id="target_crops"
@@ -578,7 +632,7 @@ export default function AdminMedicinesPage() {
             />
           </Field>
 
-          <Field label={t('medicines.diseases')} htmlFor="target_diseases" required error={errors.target_diseases?.[0]}>
+          <Field label={t(form.category === 'seed' ? 'medicines.diseaseNote' : 'medicines.diseases')} htmlFor="target_diseases" required error={errors.target_diseases?.[0]}>
             <Input
               id="target_diseases"
               value={form.target_diseases}
@@ -588,7 +642,7 @@ export default function AdminMedicinesPage() {
           </Field>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={`${t('medicines.dosage')} (বাংলা)`} htmlFor="dosage_bn" required error={errors.dosage_bn?.[0]}>
+            <Field label={`${t(form.category === 'seed' ? 'medicines.seedRate' : 'medicines.dosage')} (বাংলা)`} htmlFor="dosage_bn" required error={errors.dosage_bn?.[0]}>
               <Textarea
                 id="dosage_bn"
                 rows={3}
@@ -596,7 +650,7 @@ export default function AdminMedicinesPage() {
                 onChange={(event) => updateField('dosage_bn', event.target.value)}
               />
             </Field>
-            <Field label={`${t('medicines.dosage')} (English)`} htmlFor="dosage_en" required error={errors.dosage_en?.[0]}>
+            <Field label={`${t(form.category === 'seed' ? 'medicines.seedRate' : 'medicines.dosage')} (English)`} htmlFor="dosage_en" required error={errors.dosage_en?.[0]}>
               <Textarea
                 id="dosage_en"
                 rows={3}
@@ -607,7 +661,7 @@ export default function AdminMedicinesPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label={`${t('medicines.application')} (বাংলা)`} htmlFor="method_bn">
+            <Field label={`${t(form.category === 'seed' ? 'medicines.sowing' : 'medicines.application')} (বাংলা)`} htmlFor="method_bn">
               <Textarea
                 id="method_bn"
                 rows={3}
@@ -615,7 +669,7 @@ export default function AdminMedicinesPage() {
                 onChange={(event) => updateField('application_method_bn', event.target.value)}
               />
             </Field>
-            <Field label={`${t('medicines.application')} (English)`} htmlFor="method_en">
+            <Field label={`${t(form.category === 'seed' ? 'medicines.sowing' : 'medicines.application')} (English)`} htmlFor="method_en">
               <Textarea
                 id="method_en"
                 rows={3}

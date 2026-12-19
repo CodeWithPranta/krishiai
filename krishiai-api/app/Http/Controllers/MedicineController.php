@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class MedicineController extends Controller
 {
     /**
-     * Show a single medicine or organic remedy.
+     * Show a single medicine, seed variety or organic remedy.
      */
     #[PathParameter('medicine', 'Medicine slug (legacy numeric ids also work).', type: 'string', example: 'score-250-ec')]
     public function show(Medicine $medicine): MedicineResource
@@ -20,7 +20,7 @@ class MedicineController extends Controller
     }
 
     /**
-     * Public medicine and organic remedy search.
+     * Public medicine, seed and organic remedy search.
      */
     public function index(ListMedicinesRequest $request): AnonymousResourceCollection
     {
@@ -34,6 +34,7 @@ class MedicineController extends Controller
 
                     $query->where('brand_name', 'like', $like)
                         ->orWhere('generic_name', 'like', $like)
+                        ->orWhere('variety', 'like', $like)
                         ->orWhere('company_name', 'like', $like)
                         ->orWhere('target_crops', 'like', $like)
                         ->orWhere('target_diseases', 'like', $like);

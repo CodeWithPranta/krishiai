@@ -48,6 +48,24 @@ class MedicineApiTest extends TestCase
             ->assertJsonPath('data.0.brand_name', 'Neem Oil Spray');
     }
 
+    public function test_seed_products_expose_seed_fields_and_can_be_filtered(): void
+    {
+        $seed = Medicine::factory()->seed()->create();
+
+        $this->getJson('/api/medicines?category='.MedicineCategory::Seed->value)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $seed->id)
+            ->assertJsonPath('data.0.variety', 'হাইব্রিড মরিচ')
+            ->assertJsonPath('data.0.origin', 'ভারত')
+            ->assertJsonPath('data.0.features_bn', 'ফল ৭-৮ সে.মি.; ৬০-৬৫ দিনে ফসল।');
+
+        $this->getJson('/api/medicines?search=হাইব্রিড মরিচ')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $seed->id);
+    }
+
     public function test_a_single_medicine_can_be_fetched(): void
     {
         $medicine = Medicine::factory()->create(['brand_name' => 'Score 250 EC']);

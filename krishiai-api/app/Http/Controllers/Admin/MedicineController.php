@@ -47,6 +47,7 @@ class MedicineController extends Controller
 
                     $query->where('brand_name', 'like', $like)
                         ->orWhere('generic_name', 'like', $like)
+                        ->orWhere('variety', 'like', $like)
                         ->orWhere('company_name', 'like', $like)
                         ->orWhere('target_crops', 'like', $like)
                         ->orWhere('target_diseases', 'like', $like);
@@ -186,7 +187,9 @@ class MedicineController extends Controller
             Medicine::create([
                 'brand_name' => trim((string) $data['brand_name']),
                 'generic_name' => trim((string) $data['generic_name']),
+                'variety' => filled($data['variety'] ?? null) ? trim((string) $data['variety']) : null,
                 'company_name' => trim((string) $data['company_name']),
+                'origin' => filled($data['origin'] ?? null) ? trim((string) $data['origin']) : null,
                 'category' => $category,
                 'target_crops' => trim((string) $data['target_crops']),
                 'target_diseases' => trim((string) $data['target_diseases']),
@@ -198,6 +201,8 @@ class MedicineController extends Controller
                 'application_method_en' => filled($data['application_method_en'] ?? null)
                     ? trim((string) $data['application_method_en'])
                     : null,
+                'features_bn' => filled($data['features_bn'] ?? null) ? trim((string) $data['features_bn']) : null,
+                'features_en' => filled($data['features_en'] ?? null) ? trim((string) $data['features_en']) : null,
                 'is_organic' => filter_var($data['is_organic'] ?? false, FILTER_VALIDATE_BOOLEAN),
                 'is_featured' => filter_var($data['is_featured'] ?? false, FILTER_VALIDATE_BOOLEAN),
             ]);

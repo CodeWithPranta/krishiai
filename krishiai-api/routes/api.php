@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\FarmerCropController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingCategoryController;
 use App\Http\Controllers\ListingMessageController;
 use App\Http\Controllers\LocationController;
@@ -52,6 +53,7 @@ Route::prefix('locations')->group(function (): void {
     Route::get('villages', [LocationController::class, 'villages']);
 });
 
+Route::get('home', [HomeController::class, 'index']);
 Route::get('site-settings', [SiteSettingController::class, 'index']);
 Route::get('listing-categories', [ListingCategoryController::class, 'index']);
 

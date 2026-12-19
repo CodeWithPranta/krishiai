@@ -2,8 +2,8 @@
 
 @theme {
   --font-sans:
-    'Inter', 'Noto Sans Bengali', ui-sans-serif, system-ui, -apple-system,
-    'Segoe UI', sans-serif;
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Bengali',
+    'Hind Siliguri', 'Nirmala UI', ui-sans-serif, sans-serif;
   --color-brand-50: #f0fdf4;
   --color-brand-100: #dcfce7;
   --color-brand-200: #bbf7d0;

@@ -1,25 +1,26 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import PublicLayout from './components/layout/PublicLayout'
 import ProtectedRoute from './components/layout/ProtectedRoute'
-import { Spinner } from './components/ui'
-import AuthCallbackPage from './pages/AuthCallbackPage'
-import ChatPage from './pages/ChatPage'
-import ConversationsPage from './pages/ConversationsPage'
 import HomePage from './pages/HomePage'
-import LegalPage from './pages/LegalPage'
-import ListingDetailPage from './pages/ListingDetailPage'
-import ListingFormPage from './pages/ListingFormPage'
-import LoginPage from './pages/LoginPage'
-import MarketplacePage from './pages/MarketplacePage'
-import MedicineDetailPage from './pages/MedicineDetailPage'
-import MedicinesPage from './pages/MedicinesPage'
-import MyCropsPage from './pages/MyCropsPage'
-import MyListingsPage from './pages/MyListingsPage'
-import NotFoundPage from './pages/NotFoundPage'
-import ProfilePage from './pages/ProfilePage'
 
-// The admin panel is only loaded for admins so farmers get a smaller first bundle.
+// Only the home page is needed for the first paint. Every other route is
+// loaded on demand so the initial JavaScript bundle stays small.
+const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
+const ChatPage = lazy(() => import('./pages/ChatPage'))
+const ConversationsPage = lazy(() => import('./pages/ConversationsPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
+const ListingDetailPage = lazy(() => import('./pages/ListingDetailPage'))
+const ListingFormPage = lazy(() => import('./pages/ListingFormPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const MarketplacePage = lazy(() => import('./pages/MarketplacePage'))
+const MedicineDetailPage = lazy(() => import('./pages/MedicineDetailPage'))
+const MedicinesPage = lazy(() => import('./pages/MedicinesPage'))
+const MyCropsPage = lazy(() => import('./pages/MyCropsPage'))
+const MyListingsPage = lazy(() => import('./pages/MyListingsPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 const AdminAiCachesPage = lazy(() => import('./pages/admin/AdminAiCachesPage'))
 const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'))
@@ -97,9 +98,7 @@ function App() {
           path="admin"
           element={
             <ProtectedRoute adminOnly>
-              <Suspense fallback={<Spinner className="py-24" />}>
-                <AdminLayout />
-              </Suspense>
+              <AdminLayout />
             </ProtectedRoute>
           }
         >

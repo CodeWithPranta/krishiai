@@ -17,7 +17,7 @@ import WeatherStat from '../components/WeatherStat'
 import { useCategories } from '../contexts/categories-context'
 import { useSettings } from '../contexts/settings-context'
 import { useApi } from '../hooks/useApi'
-import { api } from '../lib/api'
+import { api, takeBootHome } from '../lib/api'
 import { categoryEmoji, categoryLabel } from '../lib/categories'
 import { Button, SectionHeading, Spinner } from '../components/ui'
 
@@ -30,6 +30,26 @@ export default function HomePage() {
   const language = i18n.language === 'bn' ? 'bn' : 'en'
 
   const { data, loading } = useApi('home', async (signal) => {
+    const boot = takeBootHome('home')
+
+    if (boot) {
+      try {
+        const home = await boot
+
+        if (
+          Array.isArray(home?.listings) &&
+          Array.isArray(home?.medicines)
+        ) {
+          return {
+            featured: home.listings,
+            medicines: home.medicines,
+          }
+        }
+      } catch {
+        // Fall through to the standalone endpoints.
+      }
+    }
+
     const [featuredResult, medicineResult] = await Promise.allSettled([
       api.get('/listings', { params: { featured: 1, per_page: 6 }, signal }),
       api.get('/medicines', { params: { is_featured: 1, per_page: 4 }, signal }),

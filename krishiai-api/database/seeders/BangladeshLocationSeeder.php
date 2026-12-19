@@ -6,275 +6,288 @@ use App\Models\District;
 use App\Models\Division;
 use App\Models\Union;
 use App\Models\Upazila;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use RuntimeException;
 
 class BangladeshLocationSeeder extends Seeder
 {
     /**
-     * Seed the Bangladesh administrative hierarchy: Division -> Zila -> Upazila -> Union.
+     * Minimum name similarity treated as the same location during a resync.
+     */
+    private const MATCH_THRESHOLD = 0.8;
+
+    /**
+     * Ids of existing rows that matched the imported dataset, per table.
      *
-     * English and Bengali names are stored for every tier.
+     * @var array<string, array<int, true>>
+     */
+    private array $matched = [
+        'divisions' => [],
+        'districts' => [],
+        'upazilas' => [],
+        'unions' => [],
+    ];
+
+    /**
+     * Import the complete Bangladesh administrative hierarchy
+     * (Division -> Zila -> Upazila -> Union) from the open-source
+     * bangladesh-location-data dataset.
+     *
+     * Existing rows are matched by Bangla name first and English name second,
+     * so ids referenced by users and listings survive. Matched rows are
+     * renamed to the canonical spelling, missing rows are created, and rows
+     * that no longer exist in the dataset are removed at the end.
      */
     public function run(): void
     {
-        $now = now();
+        $locations = $this->locations();
 
-        foreach (self::locations() as $divisionName => $division) {
-            $divisionId = Division::insertGetId([
-                'name_en' => $divisionName,
-                'name_bn' => $division['bn'],
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+        $this->matched = array_map(fn (): array => [], $this->matched);
 
-            foreach ($division['districts'] as $districtName => $district) {
-                $districtId = District::insertGetId([
-                    'division_id' => $divisionId,
-                    'name_en' => $districtName,
-                    'name_bn' => $district['bn'],
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
+        DB::transaction(function () use ($locations): void {
+            $divisions = Division::query()->get();
 
-                foreach ($district['upazilas'] ?? [] as $upazilaName => $upazila) {
-                    $upazilaId = Upazila::insertGetId([
-                        'district_id' => $districtId,
-                        'name_en' => $upazilaName,
-                        'name_bn' => $upazila['bn'],
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ]);
+            foreach ($locations as $divisionData) {
+                $division = $this->resolveLocation(
+                    $divisions,
+                    $divisionData,
+                    fn (): Division => Division::query()->create([
+                        'name_en' => $divisionData['en'],
+                        'name_bn' => $divisionData['bn'],
+                    ]),
+                );
 
-                    $unionRows = [];
+                $this->matched['divisions'][$division->id] = true;
 
-                    foreach ($upazila['unions'] ?? [] as $unionName => $unionNameBn) {
-                        $unionRows[] = [
-                            'upazila_id' => $upazilaId,
-                            'name_en' => $unionName,
-                            'name_bn' => $unionNameBn,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ];
-                    }
+                $districts = District::query()
+                    ->where('division_id', $division->id)
+                    ->get();
 
-                    if ($unionRows !== []) {
-                        Union::insert($unionRows);
+                foreach ($divisionData['districts'] as $districtData) {
+                    $district = $this->resolveLocation(
+                        $districts,
+                        $districtData,
+                        fn (): District => District::query()->create([
+                            'division_id' => $division->id,
+                            'name_en' => $districtData['en'],
+                            'name_bn' => $districtData['bn'],
+                        ]),
+                    );
+
+                    $this->matched['districts'][$district->id] = true;
+
+                    $upazilas = Upazila::query()
+                        ->where('district_id', $district->id)
+                        ->get();
+
+                    foreach ($districtData['upazilas'] as $upazilaData) {
+                        $upazila = $this->resolveLocation(
+                            $upazilas,
+                            $upazilaData,
+                            fn (): Upazila => Upazila::query()->create([
+                                'district_id' => $district->id,
+                                'name_en' => $upazilaData['en'],
+                                'name_bn' => $upazilaData['bn'],
+                            ]),
+                        );
+
+                        $this->matched['upazilas'][$upazila->id] = true;
+
+                        $unions = Union::query()
+                            ->where('upazila_id', $upazila->id)
+                            ->get();
+
+                        foreach ($upazilaData['unions'] as $unionData) {
+                            $union = $this->resolveLocation(
+                                $unions,
+                                $unionData,
+                                fn (): Union => Union::query()->create([
+                                    'upazila_id' => $upazila->id,
+                                    'name_en' => $unionData['en'],
+                                    'name_bn' => $unionData['bn'],
+                                ]),
+                            );
+
+                            $this->matched['unions'][$union->id] = true;
+                        }
                     }
                 }
             }
+
+            $this->prune(Union::query(), 'unions');
+            $this->prune(Upazila::query(), 'upazilas');
+            $this->prune(District::query(), 'districts');
+            $this->prune(Division::query(), 'divisions');
+        });
+
+        $this->command?->info(sprintf(
+            'Bangladesh locations synced: %d divisions, %d districts, %d upazilas, %d unions.',
+            count($this->matched['divisions']),
+            count($this->matched['districts']),
+            count($this->matched['upazilas']),
+            count($this->matched['unions']),
+        ));
+    }
+
+    /**
+     * Load the generated dataset.
+     *
+     * @return array<int, array{en: string, bn: string, districts: array<int, array{en: string, bn: string, upazilas: array<int, array{en: string, bn: string, unions: array<int, array{en: string, bn: string}>}>}>}>
+     */
+    private function locations(): array
+    {
+        $path = database_path('seeders/data/bangladesh-locations.json');
+
+        if (! File::exists($path)) {
+            throw new RuntimeException(
+                "Location dataset not found at {$path}. Run `npm run locations` in krishiai-web to generate it.",
+            );
+        }
+
+        $locations = json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($locations) || $locations === []) {
+            throw new RuntimeException("Location dataset at {$path} is empty or invalid.");
+        }
+
+        return $locations;
+    }
+
+    /**
+     * Reuse the matching row or create a new one.
+     *
+     * @param  Collection<int, Model>  $candidates
+     * @param  array{en: string, bn: string}  $names
+     * @param  Closure(): Model  $create
+     */
+    private function resolveLocation(Collection $candidates, array $names, Closure $create): Model
+    {
+        $match = $this->match($candidates, $names['en'], $names['bn']);
+
+        if ($match instanceof Model) {
+            $this->syncNames($match, $names['en'], $names['bn']);
+
+            // A row can only represent one location, so it is not available
+            // to match another entry later in the same run.
+            $candidates->splice($candidates->search($match), 1);
+
+            return $match;
+        }
+
+        return $create();
+    }
+
+    /**
+     * Find an existing row with the same name in either language.
+     *
+     * @param  Collection<int, Model>  $candidates
+     */
+    private function match(Collection $candidates, string $nameEn, string $nameBn): ?Model
+    {
+        $english = $this->normalize($nameEn);
+        $bangla = $this->normalize($nameBn);
+
+        $byBangla = $candidates->first(
+            fn (Model $candidate): bool => $this->normalize($candidate->name_bn) === $bangla,
+        );
+
+        if ($byBangla instanceof Model) {
+            return $byBangla;
+        }
+
+        $byEnglish = $candidates->first(
+            fn (Model $candidate): bool => $this->normalize($candidate->name_en) === $english,
+        );
+
+        if ($byEnglish instanceof Model) {
+            return $byEnglish;
+        }
+
+        $best = null;
+        $bestScore = 0.0;
+
+        foreach ($candidates as $candidate) {
+            $score = max(
+                $this->similarity($english, $this->normalize($candidate->name_en)),
+                $this->similarity($bangla, $this->normalize($candidate->name_bn)),
+            );
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $best = $candidate;
+            }
+        }
+
+        return $bestScore >= self::MATCH_THRESHOLD ? $best : null;
+    }
+
+    /**
+     * Rewrite a matched row with the canonical dataset spelling.
+     */
+    private function syncNames(Model $model, string $nameEn, string $nameBn): void
+    {
+        $attributes = [];
+
+        if ($model->name_en !== $nameEn) {
+            $attributes['name_en'] = $nameEn;
+        }
+
+        if ($model->name_bn !== $nameBn) {
+            $attributes['name_bn'] = $nameBn;
+        }
+
+        if ($attributes !== []) {
+            $model->update($attributes);
         }
     }
 
     /**
-     * Administrative lookup data in English and Bengali.
-     *
-     * Coverage: all 8 divisions and all 64 districts, every upazila of Khulna
-     * Division plus the upazilas used by the demo listings, and the unions of
-     * the upazilas used by demo data. The full national register (495 upazilas,
-     * 4,578 unions) should be imported from an authoritative source into this
-     * same tree before production use.
-     *
-     * @return array<string, array{bn: string, districts: array<string, array{bn: string, upazilas?: array<string, array{bn: string, unions?: array<string, string>}>}>}>
+     * Compare names ignoring case, spacing and punctuation.
      */
-    private static function locations(): array
+    private function normalize(?string $value): string
     {
-        return [
-            'Dhaka' => ['bn' => 'ঢাকা', 'districts' => [
-                'Dhaka' => ['bn' => 'ঢাকা'],
-                'Faridpur' => ['bn' => 'ফরিদপুর'],
-                'Gazipur' => ['bn' => 'গাজীপুর'],
-                'Gopalganj' => ['bn' => 'গোপালগঞ্জ'],
-                'Kishoreganj' => ['bn' => 'কিশোরগঞ্জ', 'upazilas' => [
-                    'Nikli' => ['bn' => 'নিকলি', 'unions' => [
-                        'Nikli' => 'নিকলি',
-                    ]],
-                ]],
-                'Madaripur' => ['bn' => 'মাদারীপুর'],
-                'Manikganj' => ['bn' => 'মানিকগঞ্জ'],
-                'Munshiganj' => ['bn' => 'মুন্সিগঞ্জ'],
-                'Narayanganj' => ['bn' => 'নারায়ণগঞ্জ'],
-                'Narsingdi' => ['bn' => 'নরসিংদী'],
-                'Rajbari' => ['bn' => 'রাজবাড়ী'],
-                'Shariatpur' => ['bn' => 'শরীয়তপুর'],
-                'Tangail' => ['bn' => 'টাঙ্গাইল'],
-            ]],
-            'Chattogram' => ['bn' => 'চট্টগ্রাম', 'districts' => [
-                'Bandarban' => ['bn' => 'বান্দরবান'],
-                'Brahmanbaria' => ['bn' => 'ব্রাহ্মণবাড়িয়া'],
-                'Chandpur' => ['bn' => 'চাঁদপুর'],
-                'Chattogram' => ['bn' => 'চট্টগ্রাম'],
-                "Cox's Bazar" => ['bn' => 'কক্সবাজার'],
-                'Cumilla' => ['bn' => 'কুমিল্লা'],
-                'Feni' => ['bn' => 'ফেনী'],
-                'Khagrachhari' => ['bn' => 'খাগড়াছড়ি'],
-                'Lakshmipur' => ['bn' => 'লক্ষ্মীপুর'],
-                'Noakhali' => ['bn' => 'নোয়াখালী'],
-                'Rangamati' => ['bn' => 'রাঙ্গামাটি'],
-            ]],
-            'Rajshahi' => ['bn' => 'রাজশাহী', 'districts' => [
-                'Bogura' => ['bn' => 'বগুড়া', 'upazilas' => [
-                    'Bogura Sadar' => ['bn' => 'বগুড়া সদর', 'unions' => [
-                        'Gokul' => 'গোকুল',
-                    ]],
-                ]],
-                'Chapainawabganj' => ['bn' => 'চাপাইনবাবগঞ্জ'],
-                'Joypurhat' => ['bn' => 'জয়পুরহাট'],
-                'Naogaon' => ['bn' => 'নওগাঁ'],
-                'Natore' => ['bn' => 'নাটোর'],
-                'Pabna' => ['bn' => 'পাবনা'],
-                'Rajshahi' => ['bn' => 'রাজশাহী'],
-                'Sirajganj' => ['bn' => 'সিরাজগঞ্জ', 'upazilas' => [
-                    'Belkuchi' => ['bn' => 'বেলকুচি', 'unions' => [
-                        'Belkuchi' => 'বেলকুচি',
-                        'Bhangabari' => 'ভাঙাবাড়ি',
-                    ]],
-                ]],
-            ]],
-            'Khulna' => ['bn' => 'খুলনা', 'districts' => [
-                'Khulna' => ['bn' => 'খুলনা', 'upazilas' => [
-                    'Khulna Sadar' => ['bn' => 'খুলনা সদর'],
-                    'Batiaghata' => ['bn' => 'বাটিয়াঘাটা', 'unions' => [
-                        'Batiaghata' => 'বাটিয়াঘাটা',
-                        'Amirabad' => 'আমিরাবাদ',
-                        'Jalma' => 'জালমা',
-                    ]],
-                    'Dacope' => ['bn' => 'দাকোপ', 'unions' => [
-                        'Bajua' => 'বাজুয়া',
-                        'Sutarkhali' => 'সুতারখালী',
-                        'Banishanta' => 'বানিশান্তা',
-                        'Pankhali' => 'পানখালী',
-                    ]],
-                    'Dighalia' => ['bn' => 'দিঘলিয়া'],
-                    'Dumuria' => ['bn' => 'ডুমুরিয়া', 'unions' => [
-                        'Dumuria' => 'ডুমুরিয়া',
-                        'Rangpur' => 'রংপুর',
-                        'Maguraghona' => 'মাগুরাঘোনা',
-                        'Khornia' => 'খর্নিয়া',
-                        'Sharsha' => 'শার্শা',
-                        'Shovna' => 'শোভনা',
-                        'Ghutudia' => 'ঘুটুদিয়া',
-                        'Aranghata' => 'আড়ংঘাটা',
-                        'Dhamalia' => 'ধামালিয়া',
-                        'Bakultala' => 'বাকুলতলা',
-                        'Gania' => 'গানিয়া',
-                    ]],
-                    'Koyra' => ['bn' => 'কয়রা'],
-                    'Paikgachha' => ['bn' => 'পাইকগাছা'],
-                    'Phultala' => ['bn' => 'ফুলতলা'],
-                    'Rupsa' => ['bn' => 'রূপসা'],
-                    'Terokhada' => ['bn' => 'তেরখাদা'],
-                ]],
-                'Bagerhat' => ['bn' => 'বাগেরহাট', 'upazilas' => [
-                    'Bagerhat Sadar' => ['bn' => 'বাগেরহাট সদর'],
-                    'Chitalmari' => ['bn' => 'চিতলমারী'],
-                    'Fakirhat' => ['bn' => 'ফকিরহাট'],
-                    'Kachua' => ['bn' => 'কচুয়া'],
-                    'Mollahat' => ['bn' => 'মোল্লাহাট'],
-                    'Mongla' => ['bn' => 'মোংলা'],
-                    'Morrelganj' => ['bn' => 'মোরেলগঞ্জ'],
-                    'Rampal' => ['bn' => 'রামপাল'],
-                    'Sarankhola' => ['bn' => 'সরণখোলা'],
-                ]],
-                'Satkhira' => ['bn' => 'সাতক্ষীরা', 'upazilas' => [
-                    'Satkhira Sadar' => ['bn' => 'সাতক্ষীরা সদর'],
-                    'Assasuni' => ['bn' => 'আশাশুনি'],
-                    'Debhata' => ['bn' => 'দেবহাটা'],
-                    'Kalaroa' => ['bn' => 'কালারোয়া'],
-                    'Kaliganj' => ['bn' => 'কালিগঞ্জ'],
-                    'Shyamnagar' => ['bn' => 'শ্যামনগর', 'unions' => [
-                        'Shyamnagar' => 'শ্যামনগর',
-                        'Atulia' => 'আটুলিয়া',
-                        'Gabura' => 'গাবুরা',
-                        'Padma Pukur' => 'পদ্মপুকুর',
-                        'Buri Goalini' => 'বুড়িগোলিনী',
-                    ]],
-                    'Tala' => ['bn' => 'তালা'],
-                ]],
-                'Jashore' => ['bn' => 'যশোর', 'upazilas' => [
-                    'Jashore Sadar' => ['bn' => 'যশোর সদর'],
-                    'Abhaynagar' => ['bn' => 'অভয়নগর', 'unions' => [
-                        'Shripur' => 'শ্রীপুর',
-                    ]],
-                    'Bagherpara' => ['bn' => 'বাঘারপাড়া'],
-                    'Chaugachha' => ['bn' => 'চৌগাছা'],
-                    'Jhikargachha' => ['bn' => 'ঝিকরগাছা'],
-                    'Keshabpur' => ['bn' => 'কেশবপুর'],
-                    'Manirampur' => ['bn' => 'মণিরামপুর'],
-                    'Sharsha' => ['bn' => 'শার্শা'],
-                ]],
-                'Jhenaidah' => ['bn' => 'ঝিনাইদহ', 'upazilas' => [
-                    'Jhenaidah Sadar' => ['bn' => 'ঝিনাইদহ সদর'],
-                    'Harinakunda' => ['bn' => 'হরিণাকুন্ডা'],
-                    'Kaliganj' => ['bn' => 'কালিগঞ্জ'],
-                    'Kotchandpur' => ['bn' => 'কোটচাঁদপুর'],
-                    'Maheshpur' => ['bn' => 'মহেশপুর'],
-                    'Shailkupa' => ['bn' => 'শৈলকুপা'],
-                ]],
-                'Kushtia' => ['bn' => 'কুষ্টিয়া', 'upazilas' => [
-                    'Kushtia Sadar' => ['bn' => 'কুষ্টিয়া সদর'],
-                    'Bheramara' => ['bn' => 'ভেড়ামারা'],
-                    'Daulatpur' => ['bn' => 'দৌলতপুর'],
-                    'Khoksa' => ['bn' => 'খোকসা'],
-                    'Kumarkhali' => ['bn' => 'কুমারখালী'],
-                    'Mirpur' => ['bn' => 'মিরপুর'],
-                ]],
-                'Magura' => ['bn' => 'মাগুরা', 'upazilas' => [
-                    'Magura Sadar' => ['bn' => 'মাগুরা সদর'],
-                    'Mohammadpur' => ['bn' => 'মোহাম্মদপুর'],
-                    'Shalikha' => ['bn' => 'শালিখা'],
-                    'Sreepur' => ['bn' => 'শ্রীপুর'],
-                ]],
-                'Narail' => ['bn' => 'নড়াইল', 'upazilas' => [
-                    'Narail Sadar' => ['bn' => 'নড়াইল সদর'],
-                    'Kalia' => ['bn' => 'কালিয়া'],
-                    'Lohagara' => ['bn' => 'লোহাগড়া'],
-                ]],
-                'Chuadanga' => ['bn' => 'চুয়াডাঙ্গা', 'upazilas' => [
-                    'Chuadanga Sadar' => ['bn' => 'চুয়াডাঙ্গা সদর'],
-                    'Alamdanga' => ['bn' => 'আলমডাঙ্গা'],
-                    'Damurhuda' => ['bn' => 'দামুড়হুদা'],
-                    'Jibannagar' => ['bn' => 'জীবননগর'],
-                ]],
-                'Meherpur' => ['bn' => 'মেহেরপুর', 'upazilas' => [
-                    'Meherpur Sadar' => ['bn' => 'মেহেরপুর সদর'],
-                    'Gangni' => ['bn' => 'গংনী'],
-                    'Mujibnagar' => ['bn' => 'মুজিবনগর'],
-                ]],
-            ]],
-            'Barishal' => ['bn' => 'বরিশাল', 'districts' => [
-                'Barishal' => ['bn' => 'বরিশাল'],
-                'Barguna' => ['bn' => 'বরগুনা'],
-                'Bhola' => ['bn' => 'ভোলা'],
-                'Jhalokati' => ['bn' => 'ঝালকাঠি'],
-                'Patuakhali' => ['bn' => 'পটুয়াখালী', 'upazilas' => [
-                    'Bauphal' => ['bn' => 'বাউফল', 'unions' => [
-                        'Bauphal' => 'বাউফল',
-                    ]],
-                ]],
-                'Pirojpur' => ['bn' => 'পিরোজপুর'],
-            ]],
-            'Sylhet' => ['bn' => 'সিলেট', 'districts' => [
-                'Sylhet' => ['bn' => 'সিলেট'],
-                'Habiganj' => ['bn' => 'হবিগঞ্জ'],
-                'Moulvibazar' => ['bn' => 'মৌলভীবাজার'],
-                'Sunamganj' => ['bn' => 'সুনামগঞ্জ'],
-            ]],
-            'Rangpur' => ['bn' => 'রংপুর', 'districts' => [
-                'Rangpur' => ['bn' => 'রংপুর'],
-                'Dinajpur' => ['bn' => 'দিনাজপুর'],
-                'Gaibandha' => ['bn' => 'গাইবান্ধা'],
-                'Kurigram' => ['bn' => 'কুড়িগ্রাম'],
-                'Lalmonirhat' => ['bn' => 'লালমনিরহাট'],
-                'Nilphamari' => ['bn' => 'নীলফামারী'],
-                'Panchagarh' => ['bn' => 'পঞ্চগড়'],
-                'Thakurgaon' => ['bn' => 'ঠাকুরগাঁও'],
-            ]],
-            'Mymensingh' => ['bn' => 'ময়মনসিংহ', 'districts' => [
-                'Mymensingh' => ['bn' => 'ময়মনসিংহ'],
-                'Jamalpur' => ['bn' => 'জামালপুর'],
-                'Netrokona' => ['bn' => 'নেত্রকোণা'],
-                'Sherpur' => ['bn' => 'শেরপুর'],
-            ]],
-        ];
+        return (string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower((string) $value));
+    }
+
+    /**
+     * Ratio between two normalized names (0 = different, 1 = identical).
+     */
+    private function similarity(string $a, string $b): float
+    {
+        if ($a === '' || $b === '') {
+            return 0.0;
+        }
+
+        if ($a === $b) {
+            return 1.0;
+        }
+
+        $length = max(strlen($a), strlen($b));
+
+        return max(0.0, 1.0 - (levenshtein($a, $b) / $length));
+    }
+
+    /**
+     * Delete rows that are not part of the dataset anymore.
+     *
+     * @param  Builder<Model>  $query
+     */
+    private function prune($query, string $level): void
+    {
+        $ids = array_keys($this->matched[$level]);
+
+        $deleted = $ids === []
+            ? $query->delete()
+            : $query->whereNotIn('id', $ids)->delete();
+
+        if ($deleted > 0) {
+            $this->command?->warn("Removed {$deleted} obsolete {$level} row(s).");
+        }
     }
 }

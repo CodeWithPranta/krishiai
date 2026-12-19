@@ -49,6 +49,7 @@ class DatabaseSeeder extends Seeder
         $farmer = $this->seedDemoFarmer();
 
         $this->seedMedicines();
+        $this->call(SquareProductSeeder::class);
         $this->seedMarketplaceListings($farmer);
     }
 
@@ -166,7 +167,7 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
-     * Demo farmer with the complete 5-tier location: Khulna > Khulna > Dumuria > Rangpur > Sreerampur.
+     * Demo farmer with the complete 5-tier location: Khulna > Khulna > Dumuria > Rongpur > Sreerampur.
      */
     private function seedDemoFarmer(): User
     {
@@ -178,7 +179,7 @@ class DatabaseSeeder extends Seeder
             'password' => self::DEMO_PASSWORD,
             'role' => UserRole::User,
             'preferred_language' => PreferredLanguage::Bn,
-            ...$this->locationIds('Khulna', 'Khulna', 'Dumuria', 'Rangpur'),
+            ...$this->locationIds('Khulna', 'Khulna', 'Dumuria', 'Rongpur'),
             'village' => 'শ্রীরামপুর',
             'is_verified_seller' => true,
             'email_verified_at' => now(),
@@ -244,7 +245,7 @@ class DatabaseSeeder extends Seeder
         $listings = [
             [
                 'seller' => ['name' => 'মো. আরিফুল ইসলাম', 'phone' => '+8801811111101', 'is_verified_seller' => true],
-                'location' => ['Dhaka', 'Kishoreganj', 'Nikli', 'Nikli'],
+                'location' => ['Dhaka', 'Kishoreganj', 'Nikli', 'Nikli Sadar'],
                 'village' => 'পূর্ব নিকলি',
                 'listing' => ['poultry_livestock', 'দেশি পাতিহাঁস (জীবিত)', 'Deshi Ducks (Live)', 'হাওর অঞ্চলে প্রাকৃতিক উপায়ে পালিত দেশি পাতিহাঁস। প্রতিটি হাঁসের ওজন আড়াই থেকে তিন কেজি। রোগমুক্ত ঝাঁক, টিকা দেওয়া। বাড়িতে তুলে নিতে আসুন অথবা এলাকার মধ্যে ডেলিভারির ব্যবস্থা করা যাবে।', 'Free-range deshi ducks raised in the haor wetlands. Each duck weighs 2.5–3 kg. The flock is disease-free and vaccinated. Pick up at the farm or arrange local delivery.', 650, 'piece', 40, true, true, 312],
             ],
@@ -256,7 +257,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'seller' => ['name' => 'নিতাই মণ্ডল', 'phone' => '+8801811111103', 'is_verified_seller' => true],
-                'location' => ['Khulna', 'Jashore', 'Abhaynagar', 'Shripur'],
+                'location' => ['Khulna', 'Jashore', 'Abhaynagar', 'Payra'],
                 'village' => 'দক্ষিণ শ্রীপুর',
                 'listing' => ['molasses_sap', 'খেজুর গুড় (পাটালি গুড়)', 'Khejur Gur (Date Palm Molasses)', 'যশোরের অভয়নগরের খেজুর গাছের রস থেকে তৈরি বিশুদ্ধ পাটালি গুড়। কোনো চিনি বা রঙ মেশানো হয়নি। গুড় সংগ্রহের মৌসুম ডিসেম্বর থেকে ফেব্রুয়ারি। ১ কেজির কাপড়ের প্যাকেটে বাড়িতে তৈরি।', 'Pure patali gur made from the sap of date palm trees in Abhaynagar, Jashore. No sugar or colour added. Harvest season runs December to February. Packed in 1 kg cloth parcels at the homestead.', 450, 'kg', 60, false, true, 540],
             ],
@@ -268,7 +269,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'seller' => null,
-                'location' => ['Khulna', 'Khulna', 'Dumuria', 'Rangpur'],
+                'location' => ['Khulna', 'Khulna', 'Dumuria', 'Rongpur'],
                 'village' => 'শ্রীরামপুর',
                 'listing' => ['fish_shrimp', 'ঘেরের বাগদা চিংড়ি (ফ্রেশ)', 'Gher Bagda Shrimp (Fresh)', 'ডুমুরিয়ার নিজস্ব ঘেরে চাষ করা টাটকা বাগদা চিংড়ি। প্রতিটির ওজন ৩০–৪০ গ্রাম। সকালে জাল টেনে সংগ্রহ করা হয়, বরফে রাখা। পাইকারি ও খুচরা উভয়ই বিক্রি হবে।', 'Fresh bagda shrimp farmed in my own gher in Dumuria. Each weighs 30–40 g. Harvested by net in the morning and kept on ice. Available wholesale and retail.', 650, 'kg', 200, true, true, 610],
             ],
@@ -280,7 +281,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'seller' => null,
-                'location' => ['Khulna', 'Khulna', 'Dumuria', 'Rangpur'],
+                'location' => ['Khulna', 'Khulna', 'Dumuria', 'Rongpur'],
                 'village' => 'শ্রীরামপুর',
                 'listing' => ['crops_vegetables', 'জৈব সবজির বান্ডেল (পালং, লাউ শাক, ধনিয়া পাতা)', 'Organic Vegetable Bundle (Spinach, Gourd Leaves, Coriander)', 'গোবর সার ও ভার্মি কম্পোস্টে চাষ করা তাজা শাকসবজি। কোনো রাসায়নিক কীটনাশক ব্যবহার করা হয়নি। সকালে তোলা এবং একই দিনে বিক্রি। প্রতি বান্ডেলে আধা কেজি।', 'Fresh leafy vegetables grown with cow manure and vermicompost. No chemical pesticides used. Cut in the morning and sold the same day. Each bundle weighs half a kilogram.', 120, 'bundle', 120, true, false, 143],
             ],

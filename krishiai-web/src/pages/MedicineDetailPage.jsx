@@ -64,6 +64,11 @@ export default function MedicineDetailPage() {
     language === 'bn'
       ? medicine.application_method_bn || medicine.application_method_en
       : medicine.application_method_en || medicine.application_method_bn
+  const features =
+    language === 'bn'
+      ? medicine.features_bn || medicine.features_en
+      : medicine.features_en || medicine.features_bn
+  const isSeed = medicine.category === 'seed'
   const categoryLabel = MEDICINE_CATEGORIES.includes(medicine.category)
     ? t(`medicineCategories.${medicine.category}`)
     : medicine.category
@@ -121,11 +126,38 @@ export default function MedicineDetailPage() {
                 {medicine.company_name}
               </p>
 
+              {isSeed && (medicine.variety || medicine.origin) && (
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  {medicine.variety && (
+                    <span className="rounded-full bg-brand-50 px-2.5 py-1 font-medium text-brand-900">
+                      {t('medicines.variety')}: {medicine.variety}
+                    </span>
+                  )}
+                  {medicine.origin && (
+                    <span className="rounded-full bg-stone-100 px-2.5 py-1 font-medium text-stone-700">
+                      {t('medicines.origin')}: {medicine.origin}
+                    </span>
+                  )}
+                </div>
+              )}
+
               <div className="mt-6 space-y-4">
+                {isSeed && features && (
+                  <section className="rounded-xl bg-harvest-100/40 p-4">
+                    <h2 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-harvest-600 uppercase">
+                      <Sprout className="size-3.5" />
+                      {t('medicines.features')}
+                    </h2>
+                    <p className="mt-1.5 text-sm leading-relaxed text-stone-700 whitespace-pre-line">
+                      {features}
+                    </p>
+                  </section>
+                )}
+
                 <section className="rounded-xl bg-brand-50/70 p-4">
                   <h2 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-brand-800 uppercase">
                     <FlaskConical className="size-3.5" />
-                    {t('medicines.dosage')}
+                    {t(isSeed ? 'medicines.seedRate' : 'medicines.dosage')}
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed font-medium text-stone-800">
                     {dosage}
@@ -136,7 +168,7 @@ export default function MedicineDetailPage() {
                   <section className="rounded-xl bg-stone-50 p-4">
                     <h2 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-500 uppercase">
                       <Sprout className="size-3.5" />
-                      {t('medicines.application')}
+                      {t(isSeed ? 'medicines.sowing' : 'medicines.application')}
                     </h2>
                     <p className="mt-1.5 text-sm leading-relaxed text-stone-700">
                       {application}
@@ -177,7 +209,7 @@ export default function MedicineDetailPage() {
             <Card className="p-5">
               <h2 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-stone-500 uppercase">
                 <Bug className="size-3.5" />
-                {t('medicines.diseases')}
+                {t(isSeed ? 'medicines.diseaseNote' : 'medicines.diseases')}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-stone-700">
                 {medicine.target_diseases}

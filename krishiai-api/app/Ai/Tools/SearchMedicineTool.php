@@ -34,7 +34,7 @@ class SearchMedicineTool implements Tool
      */
     public function description(): Stringable|string
     {
-        return 'Search the KrishiAI registered medicine database by crop, disease or product name. Returns company brands, dosages, application methods and whether each product is organic. Use this before recommending any chemical or organic product.';
+        return 'Search the KrishiAI registered product database of medicines, seeds, fertilizers and growth regulators by crop, disease, product or variety name. Returns company brands, varieties, origins, dosages or seed rates, application methods and features. Use this before answering any question about a specific product or seed variety, and before recommending any chemical, organic or seed product.';
     }
 
     /**
@@ -67,6 +67,8 @@ class SearchMedicineTool implements Tool
                 $query->orWhere('target_crops', 'like', $like)
                     ->orWhere('target_diseases', 'like', $like)
                     ->orWhere('brand_name', 'like', $like)
+                    ->orWhere('variety', 'like', $like)
+                    ->orWhere('origin', 'like', $like)
                     ->orWhere('generic_name', 'like', $like);
             }
         });
@@ -85,7 +87,9 @@ class SearchMedicineTool implements Tool
             ->map(fn (Medicine $medicine): array => [
                 'brand_name' => $medicine->brand_name,
                 'generic_name' => $medicine->generic_name,
+                'variety' => $medicine->variety,
                 'company_name' => $medicine->company_name,
+                'origin' => $medicine->origin,
                 'category' => $medicine->category->value,
                 'target_crops' => $medicine->target_crops,
                 'target_diseases' => $medicine->target_diseases,
@@ -95,6 +99,9 @@ class SearchMedicineTool implements Tool
                 'application_method' => $this->language === PreferredLanguage::Bn
                     ? $medicine->application_method_bn
                     : $medicine->application_method_en,
+                'features' => $this->language === PreferredLanguage::Bn
+                    ? $medicine->features_bn
+                    : $medicine->features_en,
                 'is_organic' => $medicine->is_organic,
             ])
             ->values()
@@ -112,9 +119,9 @@ class SearchMedicineTool implements Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'crop' => $schema->string()->description('Crop name in English or Bangla, for example rice, tomato, brinjal, mango.'),
+            'crop' => $schema->string()->description('Crop name in English or Bangla, for example rice, tomato, brinjal, mango, fodder grass.'),
             'disease' => $schema->string()->description('Suspected disease or pest name in English or Bangla, for example blast, late blight, stem borer.'),
-            'keyword' => $schema->string()->description('Any other symptom or product keyword to search for.'),
+            'keyword' => $schema->string()->description('Product, brand or seed variety name, or any other symptom keyword, for example Rumin, Win 606, yellow leaf.'),
         ];
     }
 }
