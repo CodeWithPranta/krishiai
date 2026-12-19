@@ -4,7 +4,7 @@
 
 - **Live project:** [https://krishiai.site](https://krishiai.site)
 - **API:** [https://api.krishiai.site](https://api.krishiai.site)
-- **Get demo admin access (WhatsApp):** [01317071128](https://wa.me/8801317071128)
+- **Get demo admin access (WhatsApp):** [8801317071128](https://wa.me/8801317071128)
 
 ---
 
@@ -172,7 +172,7 @@ npm run build
 
 ## Demo admin access
 
-The admin demo is not published with credentials. To request access, message **01317071128** on WhatsApp: [https://wa.me/8801317071128](https://wa.me/8801317071128).
+The admin demo is not published with credentials. To request access, message **8801317071128** on WhatsApp: [https://wa.me/8801317071128](https://wa.me/8801317071128).
 
 ---
 
@@ -191,7 +191,7 @@ Contributions are welcome: bug reports, Bangla copy improvements, new crop knowl
 
 - Website: [https://krishiai.site](https://krishiai.site)
 - API: [https://api.krishiai.site](https://api.krishiai.site)
-- Demo admin (WhatsApp): [01317071128](https://wa.me/8801317071128)
+- Demo admin (WhatsApp): [8801317071128](https://wa.me/8801317071128)
 
 ---
 
