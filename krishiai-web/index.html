@@ -15,6 +15,24 @@
     <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
     <link rel="dns-prefetch" href="https://api.open-meteo.com" />
     <link rel="ard" href="/.well-known/ard.json" />
+    <script>
+      (function () {
+        var state = {
+          promptEvent: null,
+          installed: false,
+        }
+        window.__KRISHIAI_PWA__ = state
+
+        window.addEventListener('beforeinstallprompt', function (event) {
+          event.preventDefault()
+          state.promptEvent = event
+        })
+        window.addEventListener('appinstalled', function () {
+          state.promptEvent = null
+          state.installed = true
+        })
+      })()
+    </script>
     <!-- krishiai:assets -->
     <script>
       (function () {

@@ -833,6 +833,8 @@
     "installed": "The app was installed.",
     "installTitle": "Install KrishiAI",
     "installText": "Add KrishiAI to your device for quick access and notifications.",
+    "manualTitle": "Install from browser menu",
+    "manualText": "Open Chrome’s menu (⋮) and tap “Install app” or “Add to Home screen”.",
     "close": "Close install prompt"
   }
 }

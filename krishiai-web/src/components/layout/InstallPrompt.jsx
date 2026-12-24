@@ -19,14 +19,17 @@ const wasDismissed = () => {
  * Floating install option shown on the right edge of the screen.
  *
  * Dismissal lasts for the current browser session so the prompt can appear
- * again on a later visit. Installation is remembered on the device.
+ * again on a later visit. It stays visible whenever the app is not installed;
+ * if Chrome has not provided a native prompt event, the button shows browser
+ * menu instructions instead.
  */
 export default function InstallPrompt() {
   const { t } = useTranslation()
   const toast = useToast()
-  const { canInstall, promptInstall } = useInstallPrompt()
+  const { canInstall, hasNativePrompt, promptInstall } = useInstallPrompt()
   const [dismissed, setDismissed] = useState(wasDismissed)
   const [installing, setInstalling] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
 
   useEffect(() => {
     try {
@@ -50,11 +53,13 @@ export default function InstallPrompt() {
     setInstalling(true)
 
     try {
-      const accepted = await promptInstall()
+      const outcome = await promptInstall()
 
-      if (accepted) {
+      if (outcome === 'accepted') {
         toast.success(t('pwa.installed'))
         setDismissed(true)
+      } else if (outcome === 'unavailable') {
+        setShowHelp(true)
       }
     } finally {
       setInstalling(false)
@@ -106,6 +111,18 @@ export default function InstallPrompt() {
         <Download className="size-4" />
         {t('pwa.install')}
       </Button>
+
+      {showHelp && !hasNativePrompt && (
+        <div
+          role="status"
+          className="mt-3 rounded-xl bg-brand-50 px-3 py-2.5 text-brand-900"
+        >
+          <p className="text-xs font-semibold">{t('pwa.manualTitle')}</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-brand-800">
+            {t('pwa.manualText')}
+          </p>
+        </div>
+      )}
     </aside>
   )
 }

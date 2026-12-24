@@ -20,10 +20,18 @@ export default defineConfig({
         background_color: '#f6fbf4',
         display: 'standalone',
         orientation: 'portrait',
+        id: '/',
         start_url: '/',
         scope: '/',
         lang: 'bn',
         categories: ['agriculture', 'productivity', 'shopping'],
+        related_applications: [
+          {
+            platform: 'webapp',
+            url: '/manifest.webmanifest',
+            id: 'https://krishiai.site/',
+          },
+        ],
         icons: [
           { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
