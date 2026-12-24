@@ -30,12 +30,14 @@ class HomeApiTest extends TestCase
             'type' => SettingType::Text,
         ]);
 
-        ListingCategory::factory()->create([
-            'slug' => 'milk_dairy',
-            'name_en' => 'Milk & dairy',
-            'sort_order' => 0,
-            'is_active' => true,
-        ]);
+        ListingCategory::query()
+            ->where('slug', 'milk_dairy')
+            ->firstOrFail()
+            ->update([
+                'name_en' => 'Milk & dairy',
+                'sort_order' => 0,
+                'is_active' => true,
+            ]);
         ListingCategory::factory()->inactive()->create([
             'slug' => 'hidden_category',
         ]);

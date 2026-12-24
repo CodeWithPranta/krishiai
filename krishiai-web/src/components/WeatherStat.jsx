@@ -38,9 +38,7 @@ const WEATHER_CACHE_KEY = 'krishiai.weather.v1'
 const LOCATION_CACHE_KEY = 'krishiai.location.v1'
 const WEATHER_TTL = 30 * 60 * 1000
 const WEATHER_STALE_LIMIT = 6 * 60 * 60 * 1000
-const LOCATION_TTL = 12 * 60 * 60 * 1000
 const WEATHER_TIMEOUT = 5000
-const IP_TIMEOUT = 1800
 const DEFAULT_LOCATION = {
   latitude: 23.8103,
   longitude: 90.4125,
@@ -130,10 +128,11 @@ const currentPosition = () =>
 
 /**
  * Find the visitor's coordinates. An already-granted precise location wins;
- * otherwise a cached or IP-based approximate location is used. The fallback
- * coordinates keep the card working without an unsolicited browser prompt.
+ * otherwise a cached approximate location or the default Dhaka coordinates
+ * are used. This avoids an extra third-party IP lookup on the critical path
+ * and never triggers an unsolicited browser permission prompt.
  */
-const locate = async (signal) => {
+const locate = async () => {
   let permissionGranted = false
 
   try {
@@ -141,7 +140,7 @@ const locate = async (signal) => {
       (await navigator.permissions?.query({ name: 'geolocation' }))?.state ===
       'granted'
   } catch {
-    // Permission state is unavailable; fall back to the IP lookup.
+    // Permission state is unavailable; fall back to the default location.
   }
 
   if (permissionGranted) {
@@ -162,38 +161,6 @@ const locate = async (signal) => {
 
   if (cachedLocation) {
     return cachedLocation
-  }
-
-  try {
-    const response = await fetchWithTimeout('https://ipwho.is/', {
-      signal,
-      timeout: IP_TIMEOUT,
-    })
-
-    if (response.ok) {
-      const data = await response.json()
-
-      if (
-        data?.success !== false &&
-        Number.isFinite(data?.latitude) &&
-        Number.isFinite(data?.longitude)
-      ) {
-        const location = {
-          latitude: data.latitude,
-          longitude: data.longitude,
-          place: data.city || data.region || null,
-        }
-
-        writeStored(LOCATION_CACHE_KEY, {
-          value: location,
-          expiresAt: Date.now() + LOCATION_TTL,
-        })
-
-        return location
-      }
-    }
-  } catch {
-    // Fall back to the default location below.
   }
 
   return DEFAULT_LOCATION
@@ -220,10 +187,11 @@ export default function WeatherStat() {
     let active = true
     let idleId = null
     let timerId = null
+    let loadTimeoutId = null
 
     const load = async () => {
       try {
-        const { latitude, longitude, place } = await locate(controller.signal)
+        const { latitude, longitude, place } = await locate()
         const params = new URLSearchParams({
           latitude: String(latitude),
           longitude: String(longitude),
@@ -299,15 +267,34 @@ export default function WeatherStat() {
       }
     }
 
-    if ('requestIdleCallback' in window) {
-      idleId = window.requestIdleCallback(() => load(), { timeout: 900 })
+    const scheduleLoad = () => {
+      if ('requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(() => load(), { timeout: 1200 })
+      } else {
+        timerId = window.setTimeout(() => load(), 600)
+      }
+    }
+
+    const onLoad = () => {
+      // Defer until after the first meaningful paint so weather never adds
+      // requests to the page's LCP critical path.
+      loadTimeoutId = window.setTimeout(scheduleLoad, 1500)
+    }
+
+    if (document.readyState === 'complete') {
+      onLoad()
     } else {
-      timerId = window.setTimeout(() => load(), 250)
+      window.addEventListener('load', onLoad, { once: true })
     }
 
     return () => {
       active = false
       controller.abort()
+      window.removeEventListener('load', onLoad)
+
+      if (loadTimeoutId !== null) {
+        window.clearTimeout(loadTimeoutId)
+      }
 
       if (idleId !== null) {
         window.cancelIdleCallback?.(idleId)
@@ -330,7 +317,7 @@ export default function WeatherStat() {
 
   if (failed) {
     return (
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-sky-600 to-sky-800 p-6 text-white shadow-lg">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-sky-800 to-sky-900 p-6 text-white shadow-lg">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10 blur-2xl"
@@ -339,7 +326,7 @@ export default function WeatherStat() {
         <p className="relative mt-4 text-lg font-bold">
           {t('home.weather.title')}
         </p>
-        <p className="relative mt-1 text-sm leading-relaxed text-sky-100">
+        <p className="relative mt-1 text-sm leading-relaxed text-sky-50">
           {t('home.weather.unavailable')}
         </p>
       </div>
@@ -406,7 +393,7 @@ export default function WeatherStat() {
     : []
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-500 via-sky-600 to-sky-800 p-6 text-white shadow-lg">
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-sky-800 to-sky-900 p-6 text-white shadow-lg">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10 blur-2xl"
@@ -417,7 +404,7 @@ export default function WeatherStat() {
       />
 
       <div className="relative flex items-center justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-sky-100">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-sky-50">
           <MapPin className="size-3.5 shrink-0" />
           <span className="truncate">{place}</span>
         </p>
@@ -437,7 +424,7 @@ export default function WeatherStat() {
           <p className="text-4xl leading-none font-extrabold">
             {weather ? `${number(weather.temperature)}°C` : '…'}
           </p>
-          <p className="mt-1.5 truncate text-sm font-medium text-sky-100">
+          <p className="mt-1.5 truncate text-sm font-medium text-sky-50">
             {weather ? condition : t('home.weather.loading')}
             {weather && Number.isFinite(weather.max) && Number.isFinite(weather.min)
               ? ` · ↑${number(weather.max)}° ↓${number(weather.min)}°`
@@ -473,7 +460,7 @@ export default function WeatherStat() {
               ))}
         </div>
         {hourly.length > 0 && (
-          <div className="mt-1 flex justify-between text-[9px] font-semibold text-sky-100/90">
+          <div className="mt-1 flex justify-between text-[9px] font-semibold text-sky-50/90">
             {labelIndexes.map((index) => (
               <span key={index}>{hourLabel(hourly[index].time)}</span>
             ))}
@@ -484,7 +471,7 @@ export default function WeatherStat() {
       <div className="relative mt-4 grid grid-cols-2 gap-2">
         {details.map(({ icon: DetailIcon, label, value }) => (
           <div key={label} className="rounded-xl bg-white/10 px-3 py-1.5">
-            <p className="flex items-center gap-1 text-[10px] font-semibold text-sky-100">
+            <p className="flex items-center gap-1 text-[10px] font-semibold text-sky-50">
               <DetailIcon className="size-3" />
               {label}
             </p>

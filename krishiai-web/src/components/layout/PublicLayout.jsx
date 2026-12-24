@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '../ui'
 import InstallPrompt from './InstallPrompt'
@@ -8,8 +8,17 @@ import SiteHeader from './SiteHeader'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
+  const mounted = useRef(false)
 
   useEffect(() => {
+    // On the first load the browser is already at the top; skipping the reset
+    // avoids forcing an unnecessary layout reflow before first paint.
+    if (!mounted.current) {
+      mounted.current = true
+
+      return
+    }
+
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
 

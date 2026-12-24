@@ -12,6 +12,23 @@ export const MEDICINE_CATEGORIES = [
 
 export const LISTING_STATUSES = ['available', 'sold']
 
+export const CROP_STATUSES = ['active', 'harvested']
+
+export const LAND_AREA_UNITS = ['decimal', 'katha', 'bigha', 'acre']
+
+export const CROP_EXPENSE_CATEGORIES = [
+  'seed',
+  'land_preparation',
+  'fertilizer',
+  'pesticide',
+  'irrigation',
+  'labor',
+  'harvest',
+  'other',
+]
+
+export const CROP_SALE_UNITS = ['kg', 'maund', 'ton', 'piece', 'bundle', 'liter', 'dozen']
+
 export const LISTING_MODERATION = ['pending', 'approved', 'rejected']
 
 export const CATEGORY_EMOJI = {
@@ -21,6 +38,7 @@ export const CATEGORY_EMOJI = {
   jute_rope_craft: '🧵',
   crops_vegetables: '🥬',
   seeds_saplings: '🌱',
+  milk_dairy: '🥛',
   other: '📦',
 }
 

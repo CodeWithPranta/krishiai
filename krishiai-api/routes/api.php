@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\FarmerCropController;
+use App\Http\Controllers\FarmerCropExpenseController;
+use App\Http\Controllers\FarmerCropSaleController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ListingCategoryController;
 use App\Http\Controllers\ListingMessageController;
@@ -93,7 +95,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('listings/{listing}', [MarketplaceListingController::class, 'destroy']);
 
     Route::get('my-listings', [MyListingController::class, 'index']);
+
     Route::get('my-crops', [FarmerCropController::class, 'index']);
+    Route::post('my-crops', [FarmerCropController::class, 'store']);
+    Route::get('my-crops/{crop}', [FarmerCropController::class, 'show'])->whereNumber('crop');
+    Route::put('my-crops/{crop}', [FarmerCropController::class, 'update'])->whereNumber('crop');
+    Route::delete('my-crops/{crop}', [FarmerCropController::class, 'destroy'])->whereNumber('crop');
+
+    Route::post('my-crops/{crop}/expenses', [FarmerCropExpenseController::class, 'store'])->whereNumber('crop');
+    Route::put('my-crops/expenses/{expense}', [FarmerCropExpenseController::class, 'update'])->whereNumber('expense');
+    Route::delete('my-crops/expenses/{expense}', [FarmerCropExpenseController::class, 'destroy'])->whereNumber('expense');
+
+    Route::post('my-crops/{crop}/sales', [FarmerCropSaleController::class, 'store'])->whereNumber('crop');
+    Route::put('my-crops/sales/{sale}', [FarmerCropSaleController::class, 'update'])->whereNumber('sale');
+    Route::delete('my-crops/sales/{sale}', [FarmerCropSaleController::class, 'destroy'])->whereNumber('sale');
 
     Route::get('chat/sessions', [ChatController::class, 'sessions']);
     Route::get('chat/sessions/{id}', [ChatController::class, 'show'])->whereNumber('id');

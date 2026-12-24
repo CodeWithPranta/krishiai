@@ -1,0 +1,41 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "KrishiAI",
+    "identifier": "https://krishiai.site",
+    "documentationUrl": "https://krishiai.site/llms.txt",
+    "logoUrl": "https://krishiai.site/pwa-512x512.png"
+  },
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:krishiai.site:skill:crop-doctor",
+      "displayName": "KrishiAI AI Crop Doctor",
+      "type": "application/agent-skills+md",
+      "url": "https://krishiai.site/llms.txt",
+      "description": "Free Bangla and English AI crop doctor for Bangladeshi farmers: diagnose crop problems from text or photos, get medicine and organic guidance, and safety cautions.",
+      "tags": ["agriculture", "crop-doctor", "bangladesh", "bangla", "plant-disease"],
+      "capabilities": ["CropDiagnosis", "MedicineGuidance", "BanglaConsultation"],
+      "representativeQueries": [
+        "my rice leaves have brown spots, what should I do",
+        "how do I treat yellowing paddy leaves in Bangladesh",
+        "which medicine or organic remedy is recommended for tomato blight"
+      ]
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:krishiai.site:skill:digital-haat",
+      "displayName": "KrishiAI Digital Haat",
+      "type": "application/agent-skills+md",
+      "url": "https://krishiai.site/marketplace",
+      "description": "Direct-connect rural marketplace for Bangladeshi farmers and artisans to browse and list poultry, fish, shrimp, molasses, jute crafts, vegetables, milk and dairy products.",
+      "tags": ["marketplace", "agriculture", "bangladesh", "rural-products"],
+      "capabilities": ["BrowseListings", "FindFarmProducts"],
+      "representativeQueries": [
+        "find fresh milk and dairy products for sale in Bangladesh",
+        "browse rural marketplace listings in Bangladesh",
+        "where can I buy jute crafts directly from farmers"
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ use App\Ai\Tools\SearchMarketplaceTool;
 use App\Ai\Tools\SearchMedicineTool;
 use App\Ai\Tools\WebSearchTool;
 use App\ListingStatus;
+use App\MedicineCategory;
 use App\Models\AiResponseCache;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
@@ -15,6 +16,7 @@ use App\Models\MarketplaceListing;
 use App\Models\Medicine;
 use App\Models\User;
 use App\PreferredLanguage;
+use App\Support\CropDoctorScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -42,6 +44,10 @@ class ChatApiTest extends TestCase
         $this->assertNotEmpty($response->json('data.session_id'));
         $this->assertNotEmpty($response->json('data.guest_token'));
         $this->assertStringContainsString(
+            'প্রাথমিক কৃষি পরামর্শ',
+            $response->json('data.message.message_text'),
+        );
+        $this->assertStringNotContainsString(
             'উপ-সহকারী কৃষি কর্মকর্তা',
             $response->json('data.message.message_text'),
         );
@@ -76,7 +82,7 @@ class ChatApiTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.cached', true)
-            ->assertJsonPath('data.message.message_text', $cache->cached_reply."\n\n".'Safety note: this advice is for initial guidance only. Consult your local Sub-Assistant Agriculture Officer (SAAO) before applying any chemical pesticide and always follow the product label.');
+            ->assertJsonPath('data.message.message_text', $cache->cached_reply."\n\n".'Caution: this is initial agricultural guidance. Conditions vary by crop, soil and weather, so verify locally before taking important action.');
 
         $this->assertSame(2, $cache->refresh()->hit_count);
         CropDoctorAgent::assertNeverPrompted();
@@ -347,5 +353,191 @@ class ChatApiTest extends TestCase
         );
 
         $this->assertStringContainsString('returned an error', $result);
+    }
+
+    public function test_clearly_off_topic_questions_are_refused_without_calling_ai(): void
+    {
+        CropDoctorAgent::fake()->preventStrayPrompts();
+
+        $response = $this->postJson('/api/chat/send', [
+            'message_text' => "Who will win today's cricket match?",
+            'language' => 'en',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.cached', false)
+            ->assertJsonPath('data.message.recommended_medicines', []);
+
+        $reply = $response->json('data.message.message_text');
+
+        $this->assertStringContainsString('I can only answer questions about agriculture', $reply);
+        $this->assertStringContainsString('Caution: this is initial agricultural guidance', $reply);
+        $this->assertDatabaseCount('ai_response_caches', 0);
+        CropDoctorAgent::assertNeverPrompted();
+    }
+
+    public function test_weather_answers_get_a_forecast_caution_and_are_not_cached(): void
+    {
+        CropDoctorAgent::fake(['আজ আকাশ মেঘলা থাকতে পারে।']);
+
+        $response = $this->postJson('/api/chat/send', [
+            'message_text' => 'আজ আমার এলাকার আবহাওয়া কেমন?',
+            'language' => 'bn',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.cached', false);
+
+        $reply = $response->json('data.message.message_text');
+
+        $this->assertStringContainsString('আবহাওয়ার তথ্য পূর্বাভাসভিত্তিক', $reply);
+        $this->assertStringContainsString('প্রাথমিক কৃষি পরামর্শ', $reply);
+        $this->assertStringNotContainsString('রাসায়নিক পণ্য', $reply);
+        $this->assertDatabaseCount('ai_response_caches', 0);
+    }
+
+    public function test_time_sensitive_questions_bypass_an_existing_cache(): void
+    {
+        $question = 'what is the rice market price today';
+        AiResponseCache::factory()->create([
+            'question_hash' => hash('sha256', $question.'|en'),
+            'normalized_question' => $question,
+            'language' => PreferredLanguage::En,
+            'cached_reply' => 'Old stale price answer.',
+            'medicine_ids' => [],
+        ]);
+
+        CropDoctorAgent::fake(['Today rice sells around 60 taka per kg.']);
+
+        $response = $this->postJson('/api/chat/send', [
+            'message_text' => $question,
+            'language' => 'en',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.cached', false);
+
+        $reply = $response->json('data.message.message_text');
+
+        $this->assertStringContainsString('Today rice sells', $reply);
+        $this->assertStringContainsString('market prices change', $reply);
+        CropDoctorAgent::assertPrompted($question);
+    }
+
+    public function test_cached_chemical_recommendations_get_a_product_safety_caution(): void
+    {
+        $medicine = Medicine::factory()->create([
+            'brand_name' => 'Score 250 EC',
+            'company_name' => 'Syngenta',
+            'category' => MedicineCategory::Fungicide,
+            'is_organic' => false,
+        ]);
+
+        $question = 'tomato leaf has brown spots';
+        AiResponseCache::factory()->create([
+            'question_hash' => hash('sha256', $question.'|en'),
+            'normalized_question' => $question,
+            'language' => PreferredLanguage::En,
+            'cached_reply' => 'Likely early blight. Remove infected leaves.',
+            'medicine_ids' => [$medicine->id],
+        ]);
+
+        CropDoctorAgent::fake()->preventStrayPrompts();
+
+        $response = $this->postJson('/api/chat/send', [
+            'message_text' => $question,
+            'language' => 'en',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.cached', true)
+            ->assertJsonPath('data.message.recommended_medicines.0.brand_name', 'Score 250 EC');
+
+        $reply = $response->json('data.message.message_text');
+
+        $this->assertStringContainsString('follow the label instructions', $reply);
+        $this->assertStringContainsString('Caution: this is initial agricultural guidance', $reply);
+    }
+
+    public function test_the_medicine_tool_does_not_mix_seeds_into_treatment_results(): void
+    {
+        $medicine = Medicine::factory()->create([
+            'brand_name' => 'RiceCare',
+            'category' => MedicineCategory::Fungicide,
+            'target_crops' => 'Rice',
+            'target_diseases' => 'Brown spot',
+        ]);
+        Medicine::factory()->seed()->create([
+            'brand_name' => 'Rice Seed X',
+            'variety' => 'Hybrid rice',
+            'target_crops' => 'Rice',
+        ]);
+
+        $tool = new SearchMedicineTool(PreferredLanguage::En, 'rice leaves have brown spots');
+
+        $result = (string) $tool->handle(new ToolRequest(['crop' => 'rice']));
+
+        $this->assertCount(1, $tool->matches);
+        $this->assertSame($medicine->id, $tool->matches->first()->id);
+        $this->assertStringNotContainsString('Rice Seed X', $result);
+    }
+
+    public function test_the_medicine_tool_returns_seeds_only_for_seed_selection_questions(): void
+    {
+        Medicine::factory()->create([
+            'brand_name' => 'RiceCare',
+            'category' => MedicineCategory::Fungicide,
+            'target_crops' => 'Rice',
+            'target_diseases' => 'Brown spot',
+        ]);
+        $seed = Medicine::factory()->seed()->create([
+            'brand_name' => 'Rice Seed X',
+            'variety' => 'Hybrid rice',
+            'target_crops' => 'Rice',
+        ]);
+
+        $tool = new SearchMedicineTool(PreferredLanguage::En, 'Which rice seed variety should I sow?');
+
+        $result = (string) $tool->handle(new ToolRequest(['crop' => 'rice']));
+
+        $this->assertCount(1, $tool->matches);
+        $this->assertSame($seed->id, $tool->matches->first()->id);
+        $this->assertStringNotContainsString('RiceCare', $result);
+    }
+
+    public function test_the_medicine_tool_requires_a_problem_before_recommending_medicine(): void
+    {
+        Medicine::factory()->create([
+            'brand_name' => 'RiceCare',
+            'category' => MedicineCategory::Fungicide,
+            'target_crops' => 'Rice',
+            'target_diseases' => 'Brown spot',
+        ]);
+
+        $tool = new SearchMedicineTool(PreferredLanguage::En, 'Which medicine should I use for rice?');
+
+        $result = (string) $tool->handle(new ToolRequest([
+            'crop' => 'rice',
+            'keyword' => 'medicine',
+        ]));
+
+        $this->assertTrue($tool->wasSearched);
+        $this->assertTrue($tool->matches->isEmpty());
+        $this->assertStringContainsString('Do not recommend a medicine without a described crop problem', $result);
+    }
+
+    public function test_the_scope_guard_filters_treatment_recommendations(): void
+    {
+        $medicine = Medicine::factory()->create(['category' => MedicineCategory::Fungicide]);
+        $seed = Medicine::factory()->seed()->create();
+        $scope = new CropDoctorScope;
+
+        $treatment = $scope->filterRecommendations(collect([$medicine, $seed]), 'rice leaf has brown spots', false);
+        $seedOnly = $scope->filterRecommendations(collect([$medicine, $seed]), 'which rice seed variety is best', false);
+        $noContext = $scope->filterRecommendations(collect([$medicine, $seed]), 'tell me about rice', false);
+
+        $this->assertSame([$medicine->id], $treatment->pluck('id')->all());
+        $this->assertSame([$seed->id], $seedOnly->pluck('id')->all());
+        $this->assertTrue($noContext->isEmpty());
     }
 }

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useSettings } from '../../contexts/settings-context'
 import { changeLanguage } from '../../i18n'
-import { API_ORIGIN } from '../../lib/api'
 
 export default function SiteFooter() {
   const { t, i18n } = useTranslation()
@@ -118,18 +117,7 @@ export default function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm">
             <li>
               <a
-                href={`${API_ORIGIN}/docs/api`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-stone-600 hover:text-brand-700"
-              >
-                {t('footer.apiDocs')}
-                <ArrowUpRight className="size-3.5" />
-              </a>
-            </li>
-            <li>
-              <a
-                href={`${API_ORIGIN}/llms.txt`}
+                href="/llms.txt"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-stone-600 hover:text-brand-700"
@@ -140,7 +128,7 @@ export default function SiteFooter() {
             </li>
             <li>
               <a
-                href={`${API_ORIGIN}/sitemap.xml`}
+                href="/sitemap.xml"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-stone-600 hover:text-brand-700"

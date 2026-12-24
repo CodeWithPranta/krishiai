@@ -56,6 +56,8 @@ export default function SiteHeader() {
   const [pushOn, setPushOn] = useState(false)
   const [pushBusy, setPushBusy] = useState(false)
   const menuRef = useRef(null)
+  const mobileMenuRef = useRef(null)
+  const mobileToggleRef = useRef(null)
 
   const language = i18n.language === 'bn' ? 'bn' : 'en'
   const siteName = settings[`site_name_${language}`] || 'KrishiAI'
@@ -77,6 +79,48 @@ export default function SiteHeader() {
 
     return () => document.removeEventListener('pointerdown', close)
   }, [])
+
+  useEffect(() => {
+    if (!mobileOpen) {
+      return undefined
+    }
+
+    const closeOnOutsideClick = (event) => {
+      if (
+        mobileMenuRef.current?.contains(event.target) ||
+        mobileToggleRef.current?.contains(event.target)
+      ) {
+        return
+      }
+
+      setMobileOpen(false)
+    }
+
+    const closeOnScroll = () => setMobileOpen(false)
+
+    const closeOnKeyDown = (event) => {
+      if (
+        event.key === 'Escape' ||
+        ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(
+          event.key,
+        )
+      ) {
+        setMobileOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    window.addEventListener('touchmove', closeOnScroll, { passive: true })
+    window.addEventListener('wheel', closeOnScroll, { passive: true })
+    window.addEventListener('keydown', closeOnKeyDown)
+
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      window.removeEventListener('touchmove', closeOnScroll)
+      window.removeEventListener('wheel', closeOnScroll)
+      window.removeEventListener('keydown', closeOnKeyDown)
+    }
+  }, [mobileOpen])
 
   const toggleLanguage = useCallback(() => {
     changeLanguage(language === 'bn' ? 'en' : 'bn')
@@ -200,7 +244,7 @@ export default function SiteHeader() {
             type="button"
             onClick={toggleLanguage}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold text-stone-600 transition hover:bg-stone-100 sm:px-2.5"
-            aria-label={t('footer.language')}
+            aria-label={`${t('footer.language')}: ${t('nav.language')}`}
           >
             <Globe2 className="size-4" />
             <span className="whitespace-nowrap">{t('nav.language')}</span>
@@ -314,6 +358,7 @@ export default function SiteHeader() {
           )}
 
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
             className="rounded-lg p-2 text-stone-600 transition hover:bg-stone-100 lg:hidden"
@@ -326,7 +371,10 @@ export default function SiteHeader() {
       </div>
 
       {mobileOpen && (
-        <div className="animate-float-in border-t border-stone-200 bg-white px-4 pt-2 pb-4 lg:hidden">
+        <div
+          ref={mobileMenuRef}
+          className="animate-float-in border-t border-stone-200 bg-white px-4 pt-2 pb-4 lg:hidden"
+        >
           <nav className="flex flex-col gap-1" aria-label="Mobile">
             {NAV_ITEMS.map(({ to, key, icon: Icon }) => (
               <NavLink key={to} to={to} className={navClass} onClick={closeMenus}>
@@ -368,7 +416,7 @@ export default function SiteHeader() {
                 {t('nav.messages')}
               </NavLink>
               {isAdmin && (
-                <NavLink to="/admin" className={navClass}>
+                <NavLink to="/admin" className={navClass} onClick={closeMenus}>
                   <ShieldCheck className="size-4" />
                   {t('nav.admin')}
                 </NavLink>
@@ -384,7 +432,7 @@ export default function SiteHeader() {
             </div>
           ) : (
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-100 pt-3">
-              <Button as={Link} to="/login" variant="secondary">
+              <Button as={Link} to="/login" variant="secondary" onClick={closeMenus}>
                 <UserRound className="size-4" />
                 {t('nav.login')}
               </Button>

@@ -11,6 +11,11 @@ use Throwable;
 
 class WebSearchTool implements Tool
 {
+    /**
+     * Whether the model actually performed a web search.
+     */
+    public bool $wasSearched = false;
+
     public function __construct(private int $maxResults = 5) {}
 
     /**
@@ -26,6 +31,8 @@ class WebSearchTool implements Tool
      */
     public function handle(Request $request): Stringable|string
     {
+        $this->wasSearched = true;
+
         $query = $request['query'] ?? null;
 
         if (! is_string($query) || mb_strlen(trim($query)) < 3) {

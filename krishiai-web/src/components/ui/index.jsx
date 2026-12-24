@@ -126,7 +126,7 @@ export function Toggle({ checked, onChange, label, disabled = false }) {
 export function Badge({ children, tone = 'brand', className = '' }) {
   const tones = {
     brand: 'bg-brand-100 text-brand-800',
-    amber: 'bg-harvest-100 text-harvest-600',
+    amber: 'bg-harvest-100 text-amber-800',
     red: 'bg-red-100 text-red-700',
     stone: 'bg-stone-100 text-stone-600',
     sky: 'bg-sky-100 text-sky-700',
@@ -262,7 +262,7 @@ export function Modal({ open, onClose, title, children, footer }) {
 export function StatCard({ label, value, icon: Icon, tone = 'brand' }) {
   const tones = {
     brand: 'bg-brand-50 text-brand-700',
-    amber: 'bg-harvest-100 text-harvest-600',
+    amber: 'bg-harvest-100 text-amber-800',
     sky: 'bg-sky-50 text-sky-600',
     stone: 'bg-stone-100 text-stone-600',
   }

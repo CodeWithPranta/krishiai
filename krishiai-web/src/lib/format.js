@@ -24,6 +24,11 @@ export const formatPrice = (value, language = 'en') => {
 export const formatNumber = (value, language = 'en') =>
   new Intl.NumberFormat(localeFor(language)).format(Number(value) || 0)
 
+export const formatYear = (value, language = 'en') =>
+  new Intl.NumberFormat(localeFor(language), { useGrouping: false }).format(
+    Number(value),
+  )
+
 export const formatDate = (value, language = 'en', options = {}) => {
   if (!value) {
     return '—'
@@ -40,6 +45,14 @@ export const formatDate = (value, language = 'en', options = {}) => {
     return '—'
   }
 }
+
+/**
+ * Today's date as `YYYY-MM-DD` in local time, the form a date input expects.
+ */
+export const toDateInputValue = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
 
 export const localizedName = (entity, language = 'en') => {
   if (!entity) {

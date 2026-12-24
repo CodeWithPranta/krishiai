@@ -68,14 +68,14 @@ export default function ListingCard({ listing }) {
               / {t(`units.${listing.unit}`)}
             </span>
           </p>
-          <span className="inline-flex items-center gap-1 text-xs text-stone-400">
+          <span className="inline-flex items-center gap-1 text-xs text-stone-500">
             <Eye className="size-3.5" />
             {formatNumber(listing.views_count, language)}
           </span>
         </div>
 
         {listing.is_negotiable && (
-          <span className="text-[11px] font-medium text-harvest-600">
+          <span className="text-[11px] font-medium text-amber-700">
             {t('marketplace.negotiable')}
           </span>
         )}

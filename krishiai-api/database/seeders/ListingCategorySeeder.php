@@ -19,7 +19,8 @@ class ListingCategorySeeder extends Seeder
             ['jute_rope_craft', 'Jute, rope & craft', 'পাট, দড়ি ও কারুশিল্প', '🧵', 4],
             ['crops_vegetables', 'Crops & vegetables', 'ফসল ও সবজি', '🥬', 5],
             ['seeds_saplings', 'Seeds & saplings', 'বীজ ও চারা', '🌱', 6],
-            ['other', 'Other', 'অন্যান্য', '📦', 7],
+            ['milk_dairy', 'Milk & dairy', 'দুধ ও দুগ্ধজাত পণ্য', '🥛', 7],
+            ['other', 'Other', 'অন্যান্য', '📦', 8],
         ];
 
         foreach ($categories as [$slug, $nameEn, $nameBn, $emoji, $sortOrder]) {

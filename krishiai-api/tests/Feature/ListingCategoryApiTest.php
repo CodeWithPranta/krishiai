@@ -18,8 +18,10 @@ class ListingCategoryApiTest extends TestCase
 
     public function test_public_category_list_returns_only_active_categories_in_display_order(): void
     {
-        $first = ListingCategory::factory()->create([
-            'slug' => 'milk_dairy',
+        $first = ListingCategory::query()
+            ->where('slug', 'milk_dairy')
+            ->firstOrFail();
+        $first->update([
             'sort_order' => 0,
             'is_active' => true,
         ]);
@@ -46,16 +48,16 @@ class ListingCategoryApiTest extends TestCase
 
         $created = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/admin/listing-categories', [
-                'slug' => 'milk_dairy',
-                'name_en' => 'Milk & dairy',
-                'name_bn' => 'দুধ ও দুগ্ধজাত পণ্য',
+                'slug' => 'fresh_dairy',
+                'name_en' => 'Fresh dairy',
+                'name_bn' => 'তাজা দুগ্ধজাত পণ্য',
                 'emoji' => '🥛',
                 'sort_order' => 3,
                 'is_active' => true,
             ])
             ->assertCreated()
-            ->assertJsonPath('data.slug', 'milk_dairy')
-            ->assertJsonPath('data.name_en', 'Milk & dairy')
+            ->assertJsonPath('data.slug', 'fresh_dairy')
+            ->assertJsonPath('data.name_en', 'Fresh dairy')
             ->assertJsonPath('data.is_active', true);
 
         $categoryId = $created->json('data.id');
@@ -140,7 +142,9 @@ class ListingCategoryApiTest extends TestCase
     public function test_categories_in_use_cannot_be_deleted_or_have_their_slug_changed(): void
     {
         $admin = User::factory()->admin()->create();
-        $category = ListingCategory::factory()->create(['slug' => 'milk_dairy']);
+        $category = ListingCategory::query()
+            ->where('slug', 'milk_dairy')
+            ->firstOrFail();
         MarketplaceListing::factory()->create(['category' => $category->slug]);
 
         $this->actingAs($admin, 'sanctum')
@@ -186,9 +190,9 @@ class ListingCategoryApiTest extends TestCase
 
         $this->actingAs($admin, 'sanctum')
             ->postJson('/api/admin/listing-categories', [
-                'slug' => 'milk_dairy',
-                'name_en' => 'Milk & dairy',
-                'name_bn' => 'দুধ ও দুগ্ধজাত পণ্য',
+                'slug' => 'fresh_dairy',
+                'name_en' => 'Fresh dairy',
+                'name_bn' => 'তাজা দুগ্ধজাত পণ্য',
                 'emoji' => '🥛',
             ])
             ->assertCreated();
@@ -196,14 +200,14 @@ class ListingCategoryApiTest extends TestCase
         $this->actingAs($seller, 'sanctum')
             ->postJson('/api/listings', [
                 ...$this->listingPayload($location, $seller->phone),
-                'category' => 'milk_dairy',
+                'category' => 'fresh_dairy',
             ])
             ->assertCreated()
-            ->assertJsonPath('data.category', 'milk_dairy');
+            ->assertJsonPath('data.category', 'fresh_dairy');
 
         $this->assertDatabaseHas('marketplace_listings', [
             'user_id' => $seller->id,
-            'category' => 'milk_dairy',
+            'category' => 'fresh_dairy',
         ]);
     }
 
@@ -235,12 +239,12 @@ class ListingCategoryApiTest extends TestCase
 
     public function test_public_feed_can_filter_by_a_dynamic_category(): void
     {
-        ListingCategory::factory()->create(['slug' => 'milk_dairy']);
+        ListingCategory::factory()->create(['slug' => 'fresh_dairy']);
 
-        $dairy = MarketplaceListing::factory()->create(['category' => 'milk_dairy']);
+        $dairy = MarketplaceListing::factory()->create(['category' => 'fresh_dairy']);
         MarketplaceListing::factory()->create(['category' => 'poultry_livestock']);
 
-        $this->getJson('/api/listings?category=milk_dairy')
+        $this->getJson('/api/listings?category=fresh_dairy')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $dairy->id);

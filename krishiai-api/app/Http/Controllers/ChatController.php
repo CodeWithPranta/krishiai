@@ -15,6 +15,8 @@ use App\Models\ChatSession;
 use App\Models\Medicine;
 use App\Models\User;
 use App\PreferredLanguage;
+use App\Support\CropDoctorDisclaimer;
+use App\Support\CropDoctorScope;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -26,14 +28,6 @@ use Laravel\Ai\Messages\Message;
 
 class ChatController extends Controller
 {
-    /**
-     * Safety note appended to every AI answer.
-     */
-    private const DISCLAIMERS = [
-        'bn' => 'সতর্কতা: এই পরামর্শ শুধু প্রাথমিক ধারণার জন্য। যেকোনো রাসায়নিক কীটনাশক ব্যবহারের আগে স্থানীয় উপ-সহকারী কৃষি কর্মকর্তা (এসএএও)-এর সঙ্গে পরামর্শ করুন এবং পণ্যের লেবেল অনুসরণ করুন।',
-        'en' => 'Safety note: this advice is for initial guidance only. Consult your local Sub-Assistant Agriculture Officer (SAAO) before applying any chemical pesticide and always follow the product label.',
-    ];
-
     /**
      * Send a text and/or photo question to the AI crop doctor.
      */
@@ -47,6 +41,7 @@ class ChatController extends Controller
             ? trim($validated['message_text'])
             : null;
         $image = $request->file('image');
+        $scope = new CropDoctorScope;
 
         $session = $this->resolveSession($validated, $user, $language, $text, $image !== null);
 
@@ -59,26 +54,55 @@ class ChatController extends Controller
             'input_type' => $image ? ChatInputType::Image : ChatInputType::Text,
         ]);
 
-        $normalized = $text !== null ? $this->normalizeQuestion($text) : null;
+        if ($image === null && $scope->isOffTopic($text)) {
+            return $this->storeAiMessage(
+                $session,
+                $scope->refusal($language),
+                $language,
+                collect(),
+                false,
+                CropDoctorDisclaimer::for($language),
+                cached: false,
+            );
+        }
 
-        if ($normalized !== null && $image === null) {
+        $normalized = $text !== null ? $this->normalizeQuestion($text) : null;
+        $canUseCache = $normalized !== null
+            && $image === null
+            && $scope->shouldUseCache($normalized);
+
+        if ($canUseCache) {
             $cache = $this->findCachedResponse($normalized, $language);
 
             if ($cache !== null) {
                 $cache->increment('hit_count');
+                $cachedMedicines = $scope->filterRecommendations(
+                    $this->loadMedicines($cache->medicine_ids ?? []),
+                    $normalized,
+                    false,
+                );
 
                 return $this->storeAiMessage(
                     $session,
                     $cache->cached_reply,
                     $language,
-                    $this->loadMedicines($cache->medicine_ids ?? []),
+                    $cachedMedicines,
                     $cache->medicine_ids === null,
+                    $this->disclaimerFor(
+                        $language,
+                        $scope,
+                        $normalized,
+                        $cachedMedicines,
+                        weatherUsed: false,
+                        marketUsed: false,
+                        webUsed: false,
+                    ),
                     cached: true,
                 );
             }
         }
 
-        $agent = new CropDoctorAgent($language, $history);
+        $agent = new CropDoctorAgent($language, $history, $text ?? '', $image !== null);
 
         try {
             $response = $agent->prompt(
@@ -92,10 +116,20 @@ class ChatController extends Controller
             abort(503, 'The AI assistant is temporarily unavailable. Please try again shortly.');
         }
 
-        $matches = $agent->medicineTool->matches;
-        $isOrganicFallback = $agent->medicineTool->wasSearched && $matches->isEmpty();
+        $rawMatches = $agent->medicineTool->matches;
+        $matches = $scope->filterRecommendations($rawMatches, $text, $image !== null);
+        $isOrganicFallback = $agent->medicineTool->wasSearched && $rawMatches->isEmpty();
+        $disclaimer = $this->disclaimerFor(
+            $language,
+            $scope,
+            $text,
+            $matches,
+            weatherUsed: $agent->weatherTool->wasSearched,
+            marketUsed: $agent->marketplaceTool->wasSearched,
+            webUsed: $agent->webSearchTool->wasSearched,
+        );
 
-        if ($normalized !== null && $image === null && $rawReply !== '') {
+        if ($canUseCache && $rawReply !== '') {
             AiResponseCache::updateOrCreate(
                 ['question_hash' => $this->questionHash($normalized, $language)],
                 [
@@ -114,6 +148,7 @@ class ChatController extends Controller
             $language,
             $matches,
             $isOrganicFallback,
+            $disclaimer,
             cached: false,
         );
     }
@@ -225,6 +260,29 @@ class ChatController extends Controller
     }
 
     /**
+     * Build the context-aware caution appended to an answer.
+     *
+     * @param  Collection<int, Medicine>  $medicines
+     */
+    private function disclaimerFor(
+        PreferredLanguage $language,
+        CropDoctorScope $scope,
+        ?string $question,
+        Collection $medicines,
+        bool $weatherUsed,
+        bool $marketUsed,
+        bool $webUsed,
+    ): string {
+        return CropDoctorDisclaimer::for(
+            $language,
+            weather: $weatherUsed || $scope->isWeatherQuestion($question),
+            chemical: $medicines->contains(fn (Medicine $medicine): bool => ! $medicine->is_organic),
+            market: $marketUsed || $scope->isMarketQuestion($question),
+            web: $webUsed,
+        );
+    }
+
+    /**
      * Store the AI message and return the API payload.
      *
      * @param  Collection<int, Medicine>  $medicines
@@ -235,9 +293,14 @@ class ChatController extends Controller
         PreferredLanguage $language,
         Collection $medicines,
         bool $isOrganicFallback,
+        string $disclaimer,
         bool $cached,
     ): JsonResponse {
-        $reply = rtrim($rawReply)."\n\n".self::DISCLAIMERS[$language->value];
+        $reply = rtrim($rawReply);
+
+        if ($disclaimer !== '') {
+            $reply .= "\n\n".$disclaimer;
+        }
 
         $message = $session->messages()->create([
             'sender' => ChatSender::Ai,

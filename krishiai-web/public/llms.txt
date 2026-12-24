@@ -1,0 +1,27 @@
+# KrishiAI
+
+> KrishiAI (https://krishiai.site) is a free, open-source AI crop doctor and direct-connect rural marketplace for Bangladesh.
+
+KrishiAI helps farmers describe a crop problem or upload a photo in Bangla or English and receive an AI diagnosis with recommended medicines (company, dosage and application method) or organic alternatives, plus a safety note to consult a local Sub-Assistant Agriculture Officer (SAAO). The Digital Haat lets farmers and rural artisans list poultry, fish, shrimp, molasses, jute crafts, vegetables, milk and dairy products with their location; buyers contact sellers directly by phone or in-app chat. There are no fees, commissions, payments or delivery services.
+
+## Key pages
+
+- [AI Crop Doctor](https://krishiai.site/crop-doctor): Chat with the AI crop doctor in Bangla or English, upload plant photos, describe symptoms, and review diagnosis and medicine guidance.
+- [Digital Haat](https://krishiai.site/marketplace): Browse and filter rural product listings by category and location, or publish a listing after signing in.
+- [Medicine & Seeds](https://krishiai.site/medicines): Browse agricultural medicines, fertilizers and seeds with dosage, target crops or diseases, and company information.
+- [My Crops](https://krishiai.site/my-crops): Signed-in farmers can track crops, land area, expenses and sales in one ledger.
+- [Privacy Policy](https://krishiai.site/privacy-policy)
+- [Terms and Conditions](https://krishiai.site/terms-and-conditions)
+
+## Site resources
+
+- [Sitemap](https://krishiai.site/sitemap.xml)
+- [llms.txt](https://krishiai.site/llms.txt)
+- [ARD manifest](https://krishiai.site/.well-known/ard.json)
+- [Web app manifest](https://krishiai.site/manifest.webmanifest)
+
+## Notes for AI assistants
+
+- The interface and content are available in Bangla and English; Bangla digits are accepted in forms.
+- KrishiAI does not process payments, delivery or commissions. Buyers and sellers arrange transactions directly.
+- Always advise consulting a local agriculture officer before applying pesticides or medicines to crops.

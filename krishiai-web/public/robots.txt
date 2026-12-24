@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /messages
+Disallow: /my-listings
+Disallow: /my-crops
+
+Sitemap: https://krishiai.site/sitemap.xml

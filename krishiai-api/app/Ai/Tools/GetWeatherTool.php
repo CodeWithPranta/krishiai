@@ -12,6 +12,11 @@ use Throwable;
 class GetWeatherTool implements Tool
 {
     /**
+     * Whether the model actually checked live weather.
+     */
+    public bool $wasSearched = false;
+
+    /**
      * WMO weather interpretation codes used by Open-Meteo.
      *
      * @var array<int, string>
@@ -58,6 +63,8 @@ class GetWeatherTool implements Tool
      */
     public function handle(Request $request): Stringable|string
     {
+        $this->wasSearched = true;
+
         $location = $request['location'] ?? null;
 
         if (! is_string($location) || mb_strlen(trim($location)) < 2) {

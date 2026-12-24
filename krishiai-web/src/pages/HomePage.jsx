@@ -253,7 +253,7 @@ export default function HomePage() {
                   <span className="flex size-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
                     <Icon className="size-5" />
                   </span>
-                  <span className="text-xs font-bold text-stone-400">
+                  <span className="text-xs font-bold text-stone-500">
                     0{index + 1}
                   </span>
                 </div>

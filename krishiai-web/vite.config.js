@@ -37,8 +37,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        // The application bundle is served from Cloudflare R2 (and cached at
-        // runtime), so the service worker only precaches the local shell.
+        // The application chunks are served from the same origin with
+        // immutable filenames, so the service worker only precaches the shell.
         globPatterns: ['**/*.{html,svg,png,ico,webmanifest}'],
         globIgnores: ['assets/**', 'espeak-ng-*.wasm'],
         importScripts: ['push-sw.js'],
@@ -75,14 +75,16 @@ export default defineConfig({
     }),
   ],
   build: {
-    // One classic script can be loaded from R2 without CORS and the stylesheet
-    // is inlined by the R2 publish step to remove a render-blocking request.
+    // Route lazies and heavy optional libraries (voice, image compression)
+    // stay in separate chunks. The stylesheet is inlined into index.html by
+    // scripts/finalize-build.mjs to remove the render-blocking request.
     cssCodeSplit: false,
     modulePreload: false,
+    sourcemap: true,
     rollupOptions: {
       output: {
-        format: 'iife',
         entryFileNames: 'assets/app-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
       },
     },

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/finalize-build.mjs",
     "lint": "eslint .",
     "locations": "node scripts/generate-location-seeder.mjs",
     "preview": "vite preview"

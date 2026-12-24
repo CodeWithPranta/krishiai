@@ -4,6 +4,7 @@ namespace App\Ai\Tools;
 
 use App\Models\Medicine;
 use App\PreferredLanguage;
+use App\Support\CropDoctorScope;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Contracts\Tool;
@@ -24,8 +25,11 @@ class SearchMedicineTool implements Tool
      */
     public bool $wasSearched = false;
 
-    public function __construct(public PreferredLanguage $language = PreferredLanguage::Bn)
-    {
+    public function __construct(
+        public PreferredLanguage $language = PreferredLanguage::Bn,
+        private ?string $userQuestion = null,
+        private bool $hasImage = false,
+    ) {
         $this->matches = collect();
     }
 
@@ -34,7 +38,7 @@ class SearchMedicineTool implements Tool
      */
     public function description(): Stringable|string
     {
-        return 'Search the KrishiAI registered product database of medicines, seeds, fertilizers and growth regulators by crop, disease, product or variety name. Returns company brands, varieties, origins, dosages or seed rates, application methods and features. Use this before answering any question about a specific product or seed variety, and before recommending any chemical, organic or seed product.';
+        return 'Search the KrishiAI registered product database of medicines, fertilizers, growth regulators and seeds by crop, disease, product or variety name. For a disease or pest problem, use it to find treatment products only when the farmer described the problem. Do not use it to mix seed varieties into a treatment answer. Use it for seed questions only when the farmer asks about seed selection, variety or sowing. Returns company brands, varieties, origins, dosages or seed rates, application methods and features.';
     }
 
     /**
@@ -83,6 +87,14 @@ class SearchMedicineTool implements Tool
             return 'No matching registered medicine was found in the KrishiAI database for these keywords. Do not invent a product; suggest organic or cultural remedies instead.';
         }
 
+        if ($this->userQuestion !== null) {
+            $this->applyQuestionScope();
+        }
+
+        if ($this->matches->isEmpty()) {
+            return 'These products do not fit the question. Do not recommend a medicine without a described crop problem or symptom, do not mix seeds into a treatment answer, and ask a short follow-up question if the crop problem is unclear.';
+        }
+
         $payload = $this->matches
             ->map(fn (Medicine $medicine): array => [
                 'brand_name' => $medicine->brand_name,
@@ -114,13 +126,53 @@ class SearchMedicineTool implements Tool
     }
 
     /**
+     * Keep only matches that fit the farmer's question and current context.
+     */
+    private function applyQuestionScope(): void
+    {
+        $scope = new CropDoctorScope;
+        $question = (string) $this->userQuestion;
+        $filtered = $scope->filterRecommendations($this->matches, $question, $this->hasImage);
+
+        // Allow a direct name lookup for product information, but never for a
+        // generic medicine or treatment request without a described problem.
+        if ($filtered->isEmpty() && ! $scope->asksForMedicine($question)) {
+            $filtered = $this->matches
+                ->filter(fn (Medicine $medicine): bool => $this->mentionsProduct($medicine, $question))
+                ->values();
+        }
+
+        $this->matches = $filtered->values();
+    }
+
+    /**
+     * Check whether the farmer named this product or variety directly.
+     */
+    private function mentionsProduct(Medicine $medicine, string $question): bool
+    {
+        $haystack = mb_strtolower($question);
+
+        foreach ([$medicine->brand_name, $medicine->variety, $medicine->generic_name] as $name) {
+            if (! is_string($name) || mb_strlen(trim($name)) < 2) {
+                continue;
+            }
+
+            if (str_contains($haystack, mb_strtolower(trim($name)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the tool's schema definition.
      */
     public function schema(JsonSchema $schema): array
     {
         return [
             'crop' => $schema->string()->description('Crop name in English or Bangla, for example rice, tomato, brinjal, mango, fodder grass.'),
-            'disease' => $schema->string()->description('Suspected disease or pest name in English or Bangla, for example blast, late blight, stem borer.'),
+            'disease' => $schema->string()->description('Suspected disease or pest name in English or Bangla, for example blast, late blight, stem borer. Only provide for a described problem.'),
             'keyword' => $schema->string()->description('Product, brand or seed variety name, or any other symptom keyword, for example Rumin, Win 606, yellow leaf.'),
         ];
     }

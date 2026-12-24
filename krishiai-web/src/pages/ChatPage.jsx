@@ -1,5 +1,7 @@
 import {
   Camera,
+  History,
+  ImagePlus,
   Leaf,
   Loader2,
   Mic,
@@ -27,16 +29,11 @@ import {
   synthesisSupported,
 } from '../lib/chat'
 import { formatDate } from '../lib/format'
-import { compressImage, MAX_UPLOAD_BYTES } from '../lib/images'
+import { compressImage, MAX_CHAT_UPLOAD_BYTES } from '../lib/images'
 import { Button, Spinner, Textarea } from '../components/ui'
 import { useApi } from '../hooks/useApi'
 
-const SUGGESTIONS = [
-  'chat.suggestion1',
-  'chat.suggestion2',
-  'chat.suggestion3',
-  'chat.suggestion4',
-]
+const SUGGESTIONS = ['chat.suggestion1', 'chat.suggestion3']
 
 export default function ChatPage() {
   const { t, i18n } = useTranslation()
@@ -78,41 +75,117 @@ export default function ChatPage() {
 
   const bottomRef = useRef(null)
   const fileInputRef = useRef(null)
+  const cameraInputRef = useRef(null)
+  const objectUrlsRef = useRef(new Set())
   const recognitionRef = useRef(null)
+  const authKey = isAuthenticated ? `user:${user?.id ?? ''}` : 'guest'
+  const authKeyRef = useRef(authKey)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, sending])
 
+  useEffect(() => {
+    if (!historyOpen) {
+      return undefined
+    }
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setHistoryOpen(false)
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow
+
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [historyOpen])
+
+  const resetFileInputs = useCallback(() => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = ''
+    }
+  }, [])
+
+  const trackObjectUrl = useCallback((file) => {
+    const url = URL.createObjectURL(file)
+    objectUrlsRef.current.add(url)
+
+    return url
+  }, [])
+
+  const releaseObjectUrl = useCallback((url) => {
+    if (url && objectUrlsRef.current.has(url)) {
+      URL.revokeObjectURL(url)
+      objectUrlsRef.current.delete(url)
+    }
+  }, [])
+
+  const releaseAllObjectUrls = useCallback(() => {
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+    objectUrlsRef.current.clear()
+  }, [])
+
   useEffect(
     () => () => {
       stopSpeaking()
       recognitionRef.current?.stop?.()
+      releaseAllObjectUrls()
     },
-    [],
+    [releaseAllObjectUrls],
   )
+
+  useEffect(() => {
+    if (authKeyRef.current === authKey) {
+      return
+    }
+
+    authKeyRef.current = authKey
+    stopSpeaking()
+    setSpeakingId(null)
+    setMessages([])
+    setSessionId(null)
+    setGuestToken(null)
+    setText('')
+    setError(null)
+    setAttachment(null)
+    setHistoryOpen(false)
+    resetFileInputs()
+    releaseAllObjectUrls()
+  }, [authKey, releaseAllObjectUrls, resetFileInputs])
 
   const clearAttachment = useCallback(() => {
     setAttachment((current) => {
       if (current?.preview) {
-        URL.revokeObjectURL(current.preview)
+        releaseObjectUrl(current.preview)
       }
 
       return null
     })
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }, [])
+    resetFileInputs()
+  }, [releaseObjectUrl, resetFileInputs])
 
   const handleFile = useCallback(
     async (event) => {
       const file = event.target.files?.[0]
 
       if (!file) {
+        resetFileInputs()
+
         return
       }
+
+      resetFileInputs()
 
       if (!file.type.startsWith('image/')) {
         setError(t('validation.images'))
@@ -120,25 +193,33 @@ export default function ChatPage() {
         return
       }
 
-      if (file.size > MAX_UPLOAD_BYTES) {
-        setError(t('listingForm.tooLarge'))
+      if (file.size > MAX_CHAT_UPLOAD_BYTES) {
+        setError(t('chat.photoTooLarge'))
 
         return
       }
 
       setError(null)
 
+      let nextFile = file
+
       try {
-        const compressed = await compressImage(file)
-        setAttachment({
-          file: compressed,
-          preview: URL.createObjectURL(compressed),
-        })
+        nextFile = await compressImage(file)
       } catch {
-        setAttachment({ file, preview: URL.createObjectURL(file) })
+        nextFile = file
       }
+
+      const preview = trackObjectUrl(nextFile)
+
+      setAttachment((current) => {
+        if (current?.preview) {
+          releaseObjectUrl(current.preview)
+        }
+
+        return { file: nextFile, preview }
+      })
     },
-    [t],
+    [releaseObjectUrl, resetFileInputs, t, trackObjectUrl],
   )
 
   const toggleListening = useCallback(() => {
@@ -201,32 +282,37 @@ export default function ChatPage() {
       return
     }
 
-    const form = new FormData()
+    const buildForm = (includeSession) => {
+      const form = new FormData()
 
-    if (question) {
-      form.append('message_text', question)
-    }
+      if (question) {
+        form.append('message_text', question)
+      }
 
-    if (attachment) {
-      form.append('image', attachment.file)
-    }
+      if (attachment) {
+        form.append('image', attachment.file)
+      }
 
-    form.append('language', language)
+      form.append('language', language)
 
-    if (sessionId) {
-      form.append('session_id', sessionId)
-    }
+      if (includeSession && sessionId) {
+        form.append('session_id', sessionId)
+      }
 
-    if (guestToken) {
-      form.append('guest_token', guestToken)
+      if (includeSession && guestToken) {
+        form.append('guest_token', guestToken)
+      }
+
+      return form
     }
 
     const optimisticId = `local-${Date.now()}`
+    const previewUrl = attachment?.preview ?? null
     const optimistic = {
       id: optimisticId,
       sender: 'user',
       message_text: question,
-      image_url: attachment?.preview ?? null,
+      image_url: previewUrl,
       input_type: attachment ? 'image' : 'text',
       recommended_medicines: [],
       is_organic_fallback: false,
@@ -235,13 +321,36 @@ export default function ChatPage() {
 
     setMessages((current) => [...current, optimistic])
     setText('')
-    clearAttachment()
+    setAttachment(null)
+    resetFileInputs()
     setSending(true)
     setError(null)
 
     try {
-      const { data } = await api.post('/chat/send', form)
-      const payload = data.data
+      let response
+
+      try {
+        response = await api.post('/chat/send', buildForm(true))
+      } catch (requestError) {
+        const status = requestError?.response?.status
+        const hasStaleSession =
+          sessionId && [403, 404, 422].includes(status)
+
+        if (!hasStaleSession) {
+          throw requestError
+        }
+
+        // A guest session can outlive its owner (logout, expired token, or a
+        // stale PWA store). Drop the inaccessible pointer and continue as a
+        // fresh session instead of showing a cross-account error.
+        chatStore.clear()
+        setSessionId(null)
+        setGuestToken(null)
+        setMessages([optimistic])
+        response = await api.post('/chat/send', buildForm(false))
+      }
+
+      const payload = response.data.data
 
       setSessionId(payload.session_id)
       setGuestToken(payload.guest_token)
@@ -257,6 +366,7 @@ export default function ChatPage() {
       reloadSessions()
     } catch (requestError) {
       setMessages((current) => current.filter((item) => item.id !== optimisticId))
+      releaseObjectUrl(previewUrl)
       setError(
         requestError?.response?.status === 503
           ? t('chat.errorUnavailable')
@@ -267,11 +377,12 @@ export default function ChatPage() {
     }
   }, [
     attachment,
-    clearAttachment,
     guestToken,
     isAuthenticated,
     language,
     reloadSessions,
+    releaseObjectUrl,
+    resetFileInputs,
     sending,
     sessionId,
     t,
@@ -286,10 +397,12 @@ export default function ChatPage() {
     setGuestToken(null)
     setText('')
     setError(null)
-    clearAttachment()
+    setAttachment(null)
+    resetFileInputs()
+    releaseAllObjectUrls()
     chatStore.clear()
     setHistoryOpen(false)
-  }, [clearAttachment])
+  }, [releaseAllObjectUrls, resetFileInputs])
 
   const loadSession = useCallback(
     async (id) => {
@@ -302,6 +415,9 @@ export default function ChatPage() {
         const { data } = await api.get(`/chat/sessions/${id}`)
         const session = data.data
         setSessionId(session.id)
+        setAttachment(null)
+        resetFileInputs()
+        releaseAllObjectUrls()
         setMessages(
           (session.messages ?? []).map((message) => ({
             ...message,
@@ -312,7 +428,7 @@ export default function ChatPage() {
         setError(apiError(requestError))
       }
     },
-    [],
+    [releaseAllObjectUrls, resetFileInputs],
   )
 
   const onComposerKeyDown = (event) => {
@@ -326,8 +442,8 @@ export default function ChatPage() {
     <>
       <Seo title={t('chat.title')} description={t('chat.subtitle')} />
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="mx-auto max-w-6xl px-3 py-3 sm:px-6 sm:py-6 lg:py-10">
+        <div className="grid gap-4 lg:grid-cols-[260px_1fr] lg:gap-6">
           <aside className="hidden lg:block">
             <div className="surface-card sticky top-24 flex max-h-[calc(100svh-8rem)] flex-col overflow-hidden">
               <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
@@ -392,66 +508,130 @@ export default function ChatPage() {
             </div>
           </aside>
 
-          <section className="flex min-h-[calc(100svh-11rem)] flex-col">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h1 className="flex items-center gap-2 text-xl font-extrabold text-stone-900 sm:text-2xl">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-brand-700 text-white">
-                    <Sparkles className="size-5" />
+          <section className="flex min-h-[calc(100svh-10rem)] flex-col lg:min-h-[calc(100svh-11rem)]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+              <div className="min-w-0">
+                <h1 className="flex items-center gap-2 text-lg font-extrabold text-stone-900 sm:text-2xl">
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-brand-700 text-white sm:size-9">
+                    <Sparkles className="size-4 sm:size-5" />
                   </span>
                   {t('chat.title')}
                 </h1>
-                <p className="mt-1 text-xs text-stone-500 sm:text-sm">
+                <p className="mt-1 text-[11px] text-stone-500 sm:text-sm">
                   {t('chat.subtitle')}
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setHistoryOpen((open) => !open)}
-                className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold text-stone-700 lg:hidden"
+                onClick={() => setHistoryOpen(true)}
+                aria-expanded={historyOpen}
+                aria-controls="mobile-chat-history"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 shadow-sm transition hover:bg-stone-50 lg:hidden"
               >
+                <History className="size-4" />
                 {t('chat.history')}
               </button>
             </div>
 
             {historyOpen && (
-              <div className="surface-card mb-4 p-3 lg:hidden">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-stone-500 uppercase">
-                    {t('chat.history')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={startNewChat}
-                    className="text-xs font-semibold text-brand-700"
-                  >
-                    {t('chat.newChat')}
-                  </button>
-                </div>
-                <div className="mt-2 max-h-56 space-y-1 overflow-y-auto">
-                  {!isAuthenticated ? (
-                    <p className="py-2 text-xs text-stone-500">{t('chat.guestNotice')}</p>
-                  ) : sessions.length === 0 ? (
-                    <p className="py-2 text-xs text-stone-500">{t('chat.emptyHistory')}</p>
-                  ) : (
-                    sessions.map((session) => (
-                      <button
-                        key={session.id}
-                        type="button"
-                        onClick={() => loadSession(session.id)}
-                        className="block w-full truncate rounded-lg px-2 py-2 text-left text-xs font-medium text-stone-700 hover:bg-stone-50"
-                      >
-                        {session.title || t('chat.title')}
-                      </button>
-                    ))
+              <>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  aria-label={t('chat.closeHistory')}
+                  className="fixed inset-0 z-40 bg-stone-900/40 lg:hidden"
+                />
+                <div
+                  id="mobile-chat-history"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={t('chat.history')}
+                  className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[86vw] flex-col overflow-hidden bg-white shadow-2xl lg:hidden"
+                >
+                  <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
+                    <p className="text-xs font-bold tracking-wide text-stone-500 uppercase">
+                      {t('chat.history')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryOpen(false)}
+                      aria-label={t('chat.closeHistory')}
+                      className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-100 hover:text-stone-800"
+                    >
+                      <X className="size-4" />
+                    </button>
+                  </div>
+
+                  <div className="p-3">
+                    <button
+                      type="button"
+                      onClick={startNewChat}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-800"
+                    >
+                      <Plus className="size-4" />
+                      {t('chat.newChat')}
+                    </button>
+                  </div>
+
+                  <div className="scrollbar-thin flex-1 overflow-y-auto border-t border-stone-100 p-2">
+                    {!isAuthenticated ? (
+                      <div className="px-2 py-3 text-xs leading-relaxed text-stone-500">
+                        <p>{t('chat.guestNotice')}</p>
+                        <Link
+                          to="/login"
+                          onClick={() => setHistoryOpen(false)}
+                          className="mt-2 inline-block font-semibold text-brand-800 underline"
+                        >
+                          {t('nav.login')}
+                        </Link>
+                      </div>
+                    ) : sessionsLoading ? (
+                      <Spinner className="py-6" />
+                    ) : sessions.length === 0 ? (
+                      <p className="px-2 py-4 text-xs text-stone-500">
+                        {t('chat.emptyHistory')}
+                      </p>
+                    ) : (
+                      sessions.map((session) => (
+                        <button
+                          key={session.id}
+                          type="button"
+                          onClick={() => loadSession(session.id)}
+                          className={`w-full rounded-xl px-3 py-2.5 text-left transition hover:bg-stone-50 ${
+                            session.id === sessionId ? 'bg-brand-50' : ''
+                          }`}
+                        >
+                          <p className="line-clamp-1 text-xs font-semibold text-stone-800">
+                            {session.title || t('chat.title')}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-stone-500">
+                            {formatDate(session.created_at, language, {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                            {session.messages_count
+                              ? ` · ${session.messages_count}`
+                              : ''}
+                          </p>
+                        </button>
+                      ))
+                    )}
+                  </div>
+
+                  {isAuthenticated && (
+                    <div className="border-t border-stone-100 px-4 py-2.5">
+                      <p className="truncate text-[11px] text-stone-500">
+                        {user?.name}
+                      </p>
+                    </div>
                   )}
                 </div>
-              </div>
+              </>
             )}
 
             {!isAuthenticated && (
-              <div className="mb-3 rounded-xl border border-harvest-400/40 bg-harvest-100/60 px-3.5 py-2.5 text-xs text-stone-700">
+              <div className="mb-2 rounded-xl border border-harvest-400/40 bg-harvest-100/60 px-3 py-2 text-[11px] text-stone-700 sm:mb-3 sm:px-3.5 sm:py-2.5 sm:text-xs">
                 {t('chat.guestNotice')}{' '}
                 <Link to="/login" className="font-semibold text-brand-800 underline">
                   {t('nav.login')}
@@ -462,17 +642,32 @@ export default function ChatPage() {
             <div className="surface-card flex flex-1 flex-col overflow-hidden">
               <div className="scrollbar-thin flex-1 space-y-4 overflow-y-auto p-4 sm:max-h-[calc(100svh-20rem)] sm:min-h-64 sm:p-5">
                 {messages.length === 0 ? (
-                  <div className="mx-auto max-w-md py-6 text-center">
-                    <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-800">
-                      <Sparkles className="size-7" />
+                  <div className="mx-auto max-w-md py-4 text-center sm:py-6">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-brand-100 text-brand-800 sm:size-14">
+                      <Sparkles className="size-6 sm:size-7" />
                     </div>
-                    <h2 className="mt-4 text-base font-bold text-stone-900">
+                    <h2 className="mt-3 text-base font-bold text-stone-900 sm:mt-4">
                       {t('chat.welcomeTitle')}
                     </h2>
-                    <p className="mt-1 text-sm leading-relaxed text-stone-500">
-                      {t('chat.welcomeText')}
-                    </p>
-                    <div className="mt-5 flex flex-col gap-2">
+                    <div className="mt-3 flex flex-wrap justify-center gap-2 sm:mt-4">
+                      <button
+                        type="button"
+                        onClick={() => cameraInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-brand-800"
+                      >
+                        <Camera className="size-4" />
+                        {t('chat.takePhoto')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition hover:border-brand-300 hover:bg-brand-50"
+                      >
+                        <ImagePlus className="size-4" />
+                        {t('chat.choosePhoto')}
+                      </button>
+                    </div>
+                    <div className="mt-4 flex flex-col gap-2 sm:mt-5">
                       {SUGGESTIONS.map((key) => (
                         <button
                           key={key}
@@ -627,12 +822,29 @@ export default function ChatPage() {
                     className="sr-only"
                     onChange={handleFile}
                   />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="sr-only"
+                    onChange={handleFile}
+                  />
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="order-2 shrink-0 rounded-xl p-2.5 text-stone-500 transition hover:bg-stone-100 hover:text-brand-700 sm:order-none"
-                    aria-label={t('chat.attach')}
-                    title={t('chat.imageHint')}
+                    aria-label={t('chat.choosePhoto')}
+                    title={t('chat.choosePhoto')}
+                  >
+                    <ImagePlus className="size-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="order-3 shrink-0 rounded-xl p-2.5 text-stone-500 transition hover:bg-stone-100 hover:text-brand-700 sm:order-none"
+                    aria-label={t('chat.takePhoto')}
+                    title={t('chat.takePhoto')}
                   >
                     <Camera className="size-5" />
                   </button>
@@ -641,7 +853,7 @@ export default function ChatPage() {
                     <button
                       type="button"
                       onClick={toggleListening}
-                      className={`order-3 shrink-0 rounded-xl p-2.5 transition sm:order-none ${
+                      className={`order-4 shrink-0 rounded-xl p-2.5 transition sm:order-none ${
                         listening
                           ? 'bg-red-100 text-red-600 ring-2 ring-red-200'
                           : 'text-stone-500 hover:bg-stone-100 hover:text-brand-700'
@@ -673,7 +885,7 @@ export default function ChatPage() {
                     onClick={sendMessage}
                     loading={sending}
                     disabled={(!text.trim() && !attachment) || sending}
-                    className="order-4 ml-auto shrink-0 !px-3.5 sm:order-none sm:ml-0"
+                    className="order-5 ml-auto shrink-0 !px-3.5 sm:order-none sm:ml-0"
                     aria-label={t('chat.send')}
                   >
                     {!sending && <Send className="size-4" />}
@@ -682,7 +894,7 @@ export default function ChatPage() {
                 </div>
 
                 <p className="mt-2 text-center text-[10px] leading-relaxed text-stone-400">
-                  {t('chat.disclaimer')}
+                  {t('chat.footerNote')}
                 </p>
               </div>
             </div>

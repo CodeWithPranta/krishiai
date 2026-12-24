@@ -57,7 +57,7 @@ export default function MedicineCard({ medicine }) {
       )}
 
       <div className="rounded-lg bg-stone-50 p-3">
-        <p className="text-[11px] font-semibold tracking-wide text-stone-400 uppercase">
+        <p className="text-[11px] font-semibold tracking-wide text-stone-500 uppercase">
           {t(isSeed ? 'medicines.seedRate' : 'medicines.dosage')}
         </p>
         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-700">
